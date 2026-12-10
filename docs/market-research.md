@@ -1,4 +1,7 @@
 # 从“自动插线”到“可编程面包板”
+
+> **归档说明**：本文是早期市场调研稿，部分 BOM/价格为美元情景。  
+> 最新国产化 BOM/成本请以 [bom-and-cost.md](bom-and-cost.md) 和 [../bom/JumperSmith_BOM_V1.xlsx](../bom/JumperSmith_BOM_V1.xlsx) 为准。
 ## 基于 ESP32 的产品可行性、Jumperless 竞品拆解与市场调研
 
 **日期**：2026-12-10  

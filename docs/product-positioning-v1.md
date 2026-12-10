@@ -1,6 +1,9 @@
 # JumperSmith — 产品定位与 V1 定义
 ## AI 可编程电路板（AI-Programmable Breadboard）
 
+> **归档说明**：本文是 2026-12-10 的早期产品定位稿，成本/价格为早期美元情景。  
+> 最新国产化 BOM/成本请以 [bom-and-cost.md](bom-and-cost.md) 和 [../bom/JumperSmith_BOM_V1.xlsx](../bom/JumperSmith_BOM_V1.xlsx) 为准。
+
 **日期**：2026-12-10  
 **结论**：V1 不做“更便宜的 Jumperless”，做“**12 岁以上 STEM 学习者/教师 + 创客的 AI 电路搭建平台**”：60 行标准面包板、5V 安全电压、10 颗 CH446Q、30 段光带（砍掉 445 点阵灯）、ESP32-S3 独立 Wi-Fi AI、20 个课程项目，**DTC 零售 $139（约 ¥999）**。  
 **成本判断**：按 1 万件量，BOM 约 **$46**、landed cost 约 **$68–73**、含研发/认证/模具摊销约 **$87–92**；“不超过 $140”作为 landed cost 很宽松；作为零售价，$139 只在 DTC/众筹成立，进分销渠道要 **$179–199**。
