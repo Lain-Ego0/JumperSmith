@@ -52,6 +52,13 @@
 - **扩展**：Qwiic/Grove、2×10 排针；V2 预留探针/测量。
 - **开源**：硬件 CERN-OHL-W-2.0（计划），固件 MIT；云/课程商业授权。
 
+### 模块库与 Agent
+
+- **35 个常用模块**：I2C（AHT20、SHT30、BMP280、MPU6050、VL53L0X、TCS34725、APDS-9960、INA219、ADS1115、SSD1306、SH1106、PCA9685、PCF8574、MCP23017）、SPI（MCP3008、MAX7219、RC522、W25Q64）、UART（NEO-6M、HC-05、DFPlayer、PMS5003）、1-Wire（DS18B20）、模拟（LDR、NTC、土壤湿度、电位器）、执行器（SG90、L298N、TB6612、WS2812B、继电器、LED、蜂鸣器）。
+- 每个模块都有**总线/地址/电压/协议/规格书/driver/坑**，见 [modules.md](modules.md)。
+- **Agent 能力**：CLI / HTTP API / MCP / Skill；一句 `python -m agent ask "..."` 即可生成模块计划、netlist、初始化序列、模拟读数与 OLED 内容。
+- 当前操作虚拟设备；板端硬件接真机时替换 device bridge，CLI/MCP 契约不变。
+
 ### 产品边界
 
 - **只做信号级**：电机、继电器、大电流 LED 直连电源，不经过 CH446Q。

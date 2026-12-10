@@ -1,7 +1,7 @@
 # 开发进度 · JumperSmith V1
 
 **更新**：2026-12-10  
-**阶段**：概念 / WebUI 交互验证 / 目标 BOM  
+**阶段**：概念 / WebUI 交互验证 / 模块库 / Agent 能力 / 目标 BOM  
 **下一里程碑**：EVT 原型（3 台外观 + 2 颗 CH446Q 台架）
 
 ---
@@ -13,7 +13,9 @@
 | 产品定义 | ✅ 完成 | 定位、用户、JTBD、边界、价格带 |
 | 市场调研 | ✅ 完成 | Jumperless 拆解、竞品、市场规模、定价 |
 | 外观概念 | ✅ 概念 | 180×120×22mm、10° 楔形、Lab White + Signal Orange、30 段光带 |
-| WebUI 模拟 | ✅ 可用 | AI/手动/课程/故障/编码器/电源/测量 |
+| WebUI 模拟 | ✅ 可用 | AI/手动/课程/故障/编码器/电源/测量 + 传感器/动效 |
+| 模块库 | ✅ v0.1 | 30+ 模块（I2C/SPI/UART/1-Wire/Analog/PWM）+ 规格书 |
+| Agent 能力 | ✅ 可用 | CLI / HTTP API / MCP / Skill；虚拟设备可操作 |
 | 国产化 BOM | ✅ v0.1 | 目标价 ¥186.49（10k），待供应商报价 |
 | 成本模型 | ✅ v0.1 | landed ¥322–354；fully loaded ¥434（10k） |
 | 硬件原理图 | ⏳ 未开始 | EVT 前完成 |
@@ -47,12 +49,24 @@
 - `webui/index.html`：无构建、无外部依赖，直接打开或本地服务器。
 - AI 模式：自然语言 → 模板匹配 → netlist → 30 段光带 → 测量。
 - 手动模式：放元件、连接两列、探针测量、断开。
-- 课程：3 节示例课（点亮 LED / 按键 / 天黑自动亮）。
+- 课程：6 节示例课（LED / 按键 / 夜灯 / 温湿度 / 距离 / RFID）。
+- 传感器：AHT20、VL53L0X、MPU6050、TCS34725、RC522、DS18B20、NEO-6M、SSD1306、PCA9685、SG90、WS2812B、继电器。
+- 动效：路由进度条、光带波、元件 pop-in、OLED 扫描线、net 标签淡入。
 - 故障演示：LED 接反 / 缺限流电阻 / 5V 短路，AI 诊断 + e-fuse 保护。
-- 编码器/电源/OLED/光带/测量表均可用。
-- Demo 参数：`?demo=nightLight`、`?demo=buttonLed&fault=1` 等。
+- 编码器/电源/OLED/光带/测量表/传感器读数均可用。
+- Demo 参数：`?demo=weatherOled`、`?demo=rfidRelay`、`?demo=nightLight&fault=1` 等。
 
-### 2.4 BOM/成本
+### 2.4 模块库与 Agent
+
+- `modules/catalog.json`：30+ 常用模块，含总线/地址/电压/协议/规格书/driver/坑。
+- `docs/modules.md`：按总线分组 + 地址冲突表。
+- `agent/`：虚拟设备、模板、CLI、HTTP API、MCP、Agent Skill。
+- 一句命令：`python -m agent ask "读取 AHT20 温湿度并显示到 OLED"`。
+- MCP：`python -m agent mcp`，11 个 tools。
+- HTTP：`python -m agent serve --port 8125`。
+- 校验：I2C 地址冲突、总线不匹配、未上电操作直接拒绝。
+
+### 2.5 BOM/成本
 
 - 26 项国产化 BOM；核心器件 CH446Q/ESP32-S3/OLED/电源/结构均可国产。
 - BOM ¥175.70 + 5% 损耗 ¥8.79 + 治具 ¥2 = COGS ¥186.49。
@@ -66,7 +80,7 @@
 
 | 里程碑 | 目标 | 状态 |
 |---|---|---|
-| M0 概念 | 定位/外观/BOM/WebUI | ✅ 2026-12-10 |
+| M0 概念 | 定位/外观/BOM/WebUI/模块库/Agent | ✅ 2026-12-10 |
 | M1 EVT | 3 台外观 + 2×CH446Q 台架；测 90Ω/50MHz/5V 控制 | ⏳ 2026-12 |
 | M2 DVT | 60 行 PCB + 10×CH446Q + 30 段光带；20 个电路 | ⏳ 2027-01 |
 | M3 Beta | 50 台 beta；2 所学校试点；FCC/CE 预扫描 | ⏳ 2027-02 |
@@ -81,6 +95,9 @@
 - [ ] 用 ESP32-S3 + 2×CH446Q 搭台架，测 Ron/带宽/电流/串扰/3.3V 控制。
 - [ ] 3 台外观原型（3D 打印/CNC），做教师/学生可用性测试。
 - [ ] 10 个课程 demo + 30 秒众筹视频脚本。
+- [ ] 定义 2×10 扩展排针 pinmap（I2C/SPI/UART/GPIO/5V/3V3）。
+- [ ] 选 5 个首发模块（AHT20、VL53L0X、SSD1306、RC522、SG90）做真实驱动/接线验证。
+- [ ] Agent ↔ 真机桥协议 v0（USB CDC JSON-RPC / Wi-Fi HTTP）。
 - [ ] 更新 BOM 为供应商实际报价。
 
 ---

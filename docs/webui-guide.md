@@ -31,6 +31,15 @@ py -3 scripts/serve.py
 | `?demo=buttonLed` | 按键控制 LED |
 | `?demo=breathing` | LED 呼吸 |
 | `?demo=tempAlarm` | 温度报警 |
+| `?demo=weatherOled` | AHT20 温湿度 + OLED |
+| `?demo=distanceAlarm` | VL53L0X 距离报警 |
+| `?demo=motionAlarm` | MPU6050 姿态报警 |
+| `?demo=colorOled` | TCS34725 颜色识别 |
+| `?demo=rfidRelay` | RC522 + 继电器 |
+| `?demo=gpsOled` | NEO-6M GPS + OLED |
+| `?demo=ds18b20Oled` | DS18B20 + OLED |
+| `?demo=servoSweep` | PCA9685 + SG90 |
+| `?demo=ledNightlight` | LDR + WS2812B |
 | `?demo=nightLight&fault=1` | LED 接反 |
 | `?demo=nightLight&fault=2` | 缺限流电阻 |
 | `?demo=nightLight&fault=3` | 5V 短路 / e-fuse |
@@ -41,7 +50,7 @@ py -3 scripts/serve.py
 
 - **左：设备** — 60 行面包板、30 段光带、OLED、编码器、电源开关、USB-C。
 - **右：控制** — AI 模式 / 手动模式 / 课程 / 测量表。
-- **底部** — net 数、元件数、5V 轨、总电流。
+- **底部** — net 数、元件数、POWER 轨、总电流。
 
 ### 设备元素
 
@@ -53,6 +62,21 @@ py -3 scripts/serve.py
 | 编码器 | 点击切换 net；滚轮/方向键切换 |
 | 电源开关 | 关闭后光带/测量/OLED 进入 POWER OFF |
 | 故障演示 | 循环 3 种故障；AI 诊断 + e-fuse |
+
+### 模块与协议
+
+- 18 种组件：LED/电阻/光敏/按键/蜂鸣器/电位器 + AHT20、VL53L0X、MPU6050、TCS34725、RC522、DS18B20、NEO-6M、SSD1306、PCA9685、SG90、WS2812B、继电器。
+- 每个模块带 **协议 badge**（I2C 0x38 / SPI 3.3V / UART 9600 / 1-Wire / Analog / PWM）。
+- 测量区上方出现 **SENSOR 读数**（温度/湿度/距离/加速度/RGB/UID/经纬度等）。
+- 完整模块表/规格书：[modules.md](modules.md)。
+
+### 动效
+
+- AI 路由进度条（顶部细线）。
+- 30 段光带逐段点亮 + 呼吸波。
+- 元件 pop-in、net 标签淡入。
+- OLED 扫描线；故障时状态色变红。
+- 编码器旋转/点击切换 net。
 
 ---
 
@@ -66,7 +90,7 @@ py -3 scripts/serve.py
    - 放置元件；
    - 闭合 CH446Q（net 逐个亮起）；
    - 测量并显示 V/mA。
-3. **测量**：刷新测量表/OLED。
+3. **测量**：刷新测量表/OLED + SENSOR 读数。
 4. 编码器/滚轮切换 net。
 
 ### 3.2 手动模式
@@ -79,7 +103,7 @@ py -3 scripts/serve.py
 
 ### 3.3 课程
 
-- 3 节示例：点亮 LED / 按键 / 天黑自动亮。
+- 6 节示例：点亮 LED / 按键 / 天黑自动亮 / 温湿度 / 距离报警 / RFID 开锁。
 - 点课程卡 → 步骤清单 → **载入示例并布线** → 自动跑 AI。
 - 勾选步骤记录完成状态（仅当前会话）。
 

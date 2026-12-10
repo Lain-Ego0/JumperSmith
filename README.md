@@ -5,7 +5,7 @@
 
 ![JumperSmith logo](docs/assets/v1-logo-concept.png)
 
-**状态**：V1 概念 / WebUI 交互模拟 / BOM 目标价 v0.1  
+**状态**：V1 概念 / WebUI 交互模拟 / 30+ 模块库 / Agent CLI+MCP / BOM 目标价 v0.1  
 **当前版本**：2026-12-10  
 **产品资料**：[项目设计总结 PDF](product/JumperSmith_项目设计总结_V1.pdf) · [DOCX](product/JumperSmith_项目设计总结_V1.docx)  
 **WebUI 试玩**：`webui/index.html`（无需构建，直接打开或用本地服务器）
@@ -74,16 +74,18 @@ py -3 scripts/serve.py
 
 ### 3.2 30 秒体验
 
-1. 在右侧输入框输入：`做一个天黑自动亮的小夜灯，5V 供电`。
+1. 在右侧输入框输入：`读取 AHT20 温湿度并显示到 OLED`。
 2. 点 **生成并布线**。
-3. 看 30 段光带按 net 亮起，OLED 显示 `NET 5V / 5.00V 42.0mA`。
+3. 看 30 段光带按 net 亮起，OLED 显示 `NET 3V3 / 3.30V 22.0mA`，测量区出现 `TEMP 24.6°C / HUM 52.1%RH`。
 4. 点 **测量**，或旋转/点击右下角编码器切换 net。
 5. 点 **故障演示**，循环 LED 接反 / 缺电阻 / 5V 短路，观察 AI 诊断。
 
 也可以直接用带参数的 demo：
 
+- `webui/index.html?demo=weatherOled`（AHT20 + OLED）
+- `webui/index.html?demo=distanceAlarm`（VL53L0X + 蜂鸣器 + LED）
+- `webui/index.html?demo=rfidRelay`（RC522 + 继电器）
 - `webui/index.html?demo=nightLight`
-- `webui/index.html?demo=buttonLed`
 - `webui/index.html?demo=nightLight&fault=1`（LED 接反）
 - `webui/index.html?demo=nightLight&fault=3`（5V 短路）
 
@@ -93,12 +95,29 @@ py -3 scripts/serve.py
 |---|---|
 | **AI 模式** | 输入一句话或点示例，自动生成 netlist、路由、测量 |
 | **手动模式** | 选元件 → 点列放置；连接模式点两列建 net；测量模式点列当探针 |
-| **课程** | 3 节示例课：点亮 LED / 按键控制 / 天黑自动亮 |
+| **课程** | 6 节示例课：LED / 按键 / 夜灯 / 温湿度 / 距离 / RFID |
 | **编码器** | 点击切换 net，滚轮/方向键切换；OLED 显示当前 net |
 | **电源开关** | 关闭后光带/测量/OLED 进入 POWER OFF |
 | **故障演示** | 循环 3 种故障，观察 AI 诊断与 e-fuse 保护 |
+| **动效** | 路由进度条、分段光带波、元件 pop-in、OLED 扫描线、net 标签淡入 |
 
 > WebUI 是交互/体验模拟，不是 SPICE 电气仿真；测量值为演示数据。详见 [WebUI 指南](docs/webui-guide.md)。
+
+### 3.4 Agent 一句命令
+
+```bash
+python -m agent ask "读取 AHT20 温湿度并显示到 OLED"
+```
+
+输出：模块、总线、netlist、初始化序列、模拟读数、OLED 内容、接线 warnings。  
+支持 CLI / HTTP API / MCP；详见 [Agent 指南](docs/agent-guide.md) 和 [agent/README.md](agent/README.md)。
+
+```bash
+python -m agent list
+python -m agent spec aht20
+python -m agent serve --port 8125
+python -m agent mcp
+```
 
 ---
 
@@ -124,13 +143,23 @@ JumperSmith/
 │  ├─ product-positioning-v1.md
 │  ├─ market-research.md
 │  └─ assets/
+├─ modules/                 # 30+ 常用传感器/驱动/显示模块契约
+│  ├─ catalog.json          # 总线/地址/电压/协议/规格书
+│  └─ build_docs.py
+├─ agent/                   # Agent 能力：CLI / HTTP API / MCP
+│  ├─ device.py             # 虚拟设备状态机
+│  ├─ templates.py          # 意图 → 电路模板
+│  ├─ server.py             # HTTP API
+│  ├─ mcp_server.py         # MCP stdio
+│  ├─ cli.py
+│  └─ skills/jumpersmith/SKILL.md
 ├─ bom/                     # 国产化 BOM + 成本单
 │  ├─ JumperSmith_BOM_V1.csv
 │  ├─ JumperSmith_BOM_V1.xlsx
 │  └─ build_bom.py
 ├─ hardware/                # 硬件设计占位/说明
 ├─ firmware/                # 固件架构/API 占位
-└─ scripts/                 # 本地服务器
+└─ scripts/                 # 本地服务器 / jsmith 命令
 ```
 
 ---
@@ -141,10 +170,12 @@ JumperSmith/
 |---|---|
 | 产品定义 / 定位 | ✅ V1 定义完成 |
 | 外观概念 | ✅ 概念图 + 方向（可换顶盖/30 段光带/10° 楔形） |
-| WebUI 模拟 | ✅ AI/手动/课程/故障/编码器/电源 |
+| WebUI 模拟 | ✅ AI/手动/课程/故障/编码器/电源 + 传感器/动效 |
+| 模块库 | ✅ 30+ 模块（I2C/SPI/UART/1-Wire/Analog/PWM） |
+| Agent 能力 | ✅ CLI / HTTP / MCP / Skill |
 | 国产化 BOM | ✅ 目标价 v0.1（待供应商报价） |
 | 硬件原理图/PCB | ⏳ 未开始（EVT 前） |
-| 固件 | ⏳ 未开始（先做 WebUI 交互验证） |
+| 固件 | ⏳ 未开始（先做 WebUI/Agent 交互验证） |
 | 认证 | ⏳ 未开始（FCC/CE/RoHS/CPSIA） |
 
 详见 [开发进度](docs/development-progress.md)。
@@ -158,6 +189,8 @@ JumperSmith/
 - [BOM 与成本](docs/bom-and-cost.md) — 国产化 BOM、landed、定价模型
 - [硬件设计](docs/hardware-design.md) — 架构、CH446Q 拓扑、电源、安全、测试
 - [WebUI 指南](docs/webui-guide.md) — 模拟器操作与真机映射
+- [模块库](docs/modules.md) — 30+ 传感器/驱动/显示模块的协议/地址/规格书
+- [Agent 指南](docs/agent-guide.md) — CLI / HTTP / MCP / 一句命令
 - [命名与合规](docs/naming-and-compliance.md) — JumperSmith 命名、Jumperless 关系、许可证
 - [参考来源](docs/references.md) — Jumperless/CH446Q/ESP32-S3 等
 - [产品定位原始文档](docs/product-positioning-v1.md)
@@ -178,7 +211,7 @@ JumperSmith/
 
 ## 8. License
 
-- 本仓库代码（webui/scripts/firmware）默认 **MIT**，见 [LICENSE](LICENSE)。
+- 本仓库代码（webui/agent/scripts/firmware）默认 **MIT**，见 [LICENSE](LICENSE)。
 - 硬件设计（hardware/）计划采用 **CERN-OHL-W-2.0**，待硬件文件落地后补充完整许可证文本。
 - 产品资料/课程/云服务为商业内容，不在 MIT 范围内。
 
