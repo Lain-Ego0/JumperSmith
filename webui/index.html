@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JumperSmith · V1 Web Simulator</title>
+  <meta name="description" content="JumperSmith V1 AI 可编程面包板交互式 Web 模拟器">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" role="img">
+            <rect x="3" y="3" width="58" height="58" rx="15" fill="#23272A"/>
+            <rect x="8" y="8" width="48" height="48" rx="11" fill="none" stroke="#4A5056" stroke-width="1.5"/>
+            <g fill="#F7F4EC">
+              <circle cx="20" cy="20" r="3"/><circle cx="32" cy="20" r="3"/><circle cx="44" cy="20" r="3"/>
+              <circle cx="20" cy="32" r="3"/><circle cx="32" cy="32" r="3"/><circle cx="44" cy="32" r="3"/>
+              <circle cx="20" cy="44" r="3"/><circle cx="32" cy="44" r="3"/><circle cx="44" cy="44" r="3"/>
+            </g>
+            <path d="M20 20 C 46 22, 18 44, 44 44" fill="none" stroke="#E86A33" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="32" cy="32" r="3.4" fill="#26B5A8"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <h1>JumperSmith <span>跳线匠</span></h1>
+          <p>V1 · AI 可编程面包板 · Web Simulator</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="status-pill" id="statusPill">DEVICE READY</span>
+        <button class="ghost" id="btnFault" title="循环演示 LED 接反 / 缺电阻 / 短路">故障演示</button>
+        <button class="ghost" id="btnDocs">产品文档</button>
+        <button class="ghost" id="btnReset">重置</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="device-column">
+        <div class="device" id="device">
+          <div class="device-top">
+            <div class="breadboard-wrap">
+              <div class="rail rail-top" aria-hidden="true">
+                <span>+</span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span>−</span>
+              </div>
+              <div class="board" id="board" aria-label="60 行可编程面包板">
+                <div class="hole-layer" id="holeLayer"></div>
+                <div class="center-gap" aria-hidden="true"></div>
+                <div class="component-layer" id="componentLayer"></div>
+                <div class="net-label-layer" id="netLabelLayer"></div>
+              </div>
+              <div class="rail rail-bottom" aria-hidden="true">
+                <span>+</span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span>−</span>
+              </div>
+            </div>
+
+            <div class="device-side">
+              <div class="oled" id="oled">
+                <div class="oled-line oled-title">JUMPERSMITH</div>
+                <div class="oled-line" id="oledLine1">AI ROUTE</div>
+                <div class="oled-line" id="oledLine2">NET 3: LED</div>
+                <div class="oled-line" id="oledLine3">5.0V  12mA</div>
+                <div class="oled-line oled-foot" id="oledFoot">READY</div>
+              </div>
+              <div class="knob-wrap">
+                <button class="knob" id="knob" aria-label="旋转编码器：点击切换 net，滚轮调节">
+                  <span class="knob-indicator"></span>
+                </button>
+                <span class="knob-label">ENCODER</span>
+              </div>
+              <div class="power-row">
+                <label class="switch" aria-label="电源开关">
+                  <input id="powerToggle" type="checkbox" checked>
+                  <span class="switch-track"><span class="switch-thumb"></span></span>
+                </label>
+                <span class="power-label">POWER</span>
+              </div>
+              <div class="usb-c">USB-C</div>
+            </div>
+
+            <div class="light-guide light-guide-left" id="lightLeft" aria-hidden="true"></div>
+            <div class="light-guide light-guide-right" id="lightRight" aria-hidden="true"></div>
+            <div class="device-badge">JS-01 / 60 ROWS</div>
+          </div>
+
+          <div class="device-footer">
+            <div class="legend">
+              <span><i class="dot dot-5v"></i>5V</span>
+              <span><i class="dot dot-gnd"></i>GND</span>
+              <span><i class="dot dot-net"></i>NET</span>
+              <span><i class="dot dot-idle"></i>未连接</span>
+            </div>
+            <div class="device-hint" id="deviceHint">点击列可测量；右侧输入一句话，AI 自动布线。</div>
+          </div>
+        </div>
+
+        <div class="under-device">
+          <div class="stat-card"><span>NETS</span><strong id="statNets">0</strong><small>当前连接</small></div>
+          <div class="stat-card"><span>PARTS</span><strong id="statParts">0</strong><small>已放置元件</small></div>
+          <div class="stat-card"><span>5V RAIL</span><strong id="statVoltage">5.00 V</strong><small>电源轨</small></div>
+          <div class="stat-card"><span>CURRENT</span><strong id="statCurrent">0 mA</strong><small>总电流</small></div>
+        </div>
+      </section>
+
+      <aside class="control-column">
+        <div class="tabs" role="tablist" aria-label="操作模式">
+          <button class="tab active" data-tab="ai" role="tab" aria-selected="true">AI 模式</button>
+          <button class="tab" data-tab="manual" role="tab" aria-selected="false">手动模式</button>
+          <button class="tab" data-tab="course" role="tab" aria-selected="false">课程</button>
+        </div>
+
+        <section class="panel active" id="panel-ai" role="tabpanel">
+          <div class="panel-head">
+            <div>
+              <h2>说一句，电路自己连</h2>
+              <p>结构化 netlist → 校验 → 路由 → 测量。V1 只做 5V 信号级。</p>
+            </div>
+            <span class="mini-badge">AI</span>
+          </div>
+          <textarea id="prompt" rows="3" placeholder="例如：做一个天黑自动亮的小夜灯，用 5V 供电"></textarea>
+          <div class="examples" id="examples"></div>
+          <div class="row-actions">
+            <button class="primary" id="btnRunAI">生成并布线</button>
+            <button class="ghost" id="btnMeasure">测量</button>
+          </div>
+          <div class="log-box" id="aiLog" aria-live="polite"></div>
+          <div class="subsection">
+            <div class="subsection-head">
+              <h3>NETLIST</h3>
+              <span id="netlistCount">0 nets</span>
+            </div>
+            <div class="netlist" id="netlist"></div>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-manual" role="tabpanel">
+          <div class="panel-head">
+            <div>
+              <h2>手动模式</h2>
+              <p>像真机一样：放元件 → 点列连接 → 探针测量。</p>
+            </div>
+            <span class="mini-badge">PROBE</span>
+          </div>
+          <div class="tray" id="componentTray"></div>
+          <div class="mode-row" id="manualModes">
+            <button class="mode active" data-mode="place">放置</button>
+            <button class="mode" data-mode="connect">连接</button>
+            <button class="mode" data-mode="measure">测量</button>
+            <button class="mode" data-mode="disconnect">断开</button>
+          </div>
+          <div class="manual-hint" id="manualHint">选择一个元件，然后点击板子上的列放置。</div>
+          <div class="subsection">
+            <div class="subsection-head">
+              <h3>已放置元件</h3>
+              <span id="partsCount">0 parts</span>
+            </div>
+            <div class="parts-list" id="partsList"></div>
+          </div>
+          <div class="row-actions">
+            <button class="ghost" id="btnClearManual">清空</button>
+            <button class="primary" id="btnManualMeasure">测量全部</button>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-course" role="tabpanel">
+          <div class="panel-head">
+            <div>
+              <h2>课程模式</h2>
+              <p>每课 10–15 分钟，做完一个能跑的电路。</p>
+            </div>
+            <span class="mini-badge">20 PROJECTS</span>
+          </div>
+          <div class="course-list" id="courseList"></div>
+          <div class="course-detail" id="courseDetail"></div>
+        </section>
+
+        <section class="panel measurements-panel">
+          <div class="subsection-head">
+            <h3>MEASUREMENTS</h3>
+            <span id="measureStatus">等待布线</span>
+          </div>
+          <table class="measure-table">
+            <thead><tr><th>NET</th><th>NODES</th><th>V</th><th>mA</th></tr></thead>
+            <tbody id="measureBody">
+              <tr><td colspan="4" class="empty">还没有 net。运行 AI 或手动连接。</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <span>JumperSmith V1 · Web Simulator</span>
+      <span>5V 信号级 · 10×CH446Q · 30 段光带 · 非真机固件</span>
+      <span id="footerMode">AI READY</span>
+    </footer>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
