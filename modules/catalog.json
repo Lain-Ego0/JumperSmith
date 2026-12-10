@@ -1,7 +1,7 @@
 {
-  "version": "0.1",
+  "version": "0.2",
   "updated": "2026-12-10",
-  "note": "JumperSmith V1 module catalog. Voltages are module-board typical values; check your breakout's regulator/level shifters. Datasheet links are for reference; always use the vendor's latest revision.",
+  "note": "JumperSmith V1 module catalog. Voltages are module-board typical values; check your breakout's regulator/level shifters. Datasheet links are for reference; always use the vendor's latest revision. 'senses'/'actuates'/'aliases' drive the intent recognizer; 'pin_roles' drive the router.",
   "modules": [
     {
       "id": "aht20",
@@ -10,11 +10,46 @@
       "bus": "i2c",
       "address": "0x38",
       "voltage": "2.2–5.5V",
-      "pins": ["VCC", "GND", "SDA", "SCL"],
+      "pins": [
+        "VCC",
+        "GND",
+        "SDA",
+        "SCL"
+      ],
       "protocol": "I2C 400kHz；上电 40ms；触发测量 0xAC",
       "datasheet": "https://files.seeedstudio.com/wiki/Grove-AHT20_I2C_Industrial_Grade_Temperature_and_Humidity_Sensor/AHT20.pdf",
       "driver": "aht20",
-      "notes": "地址固定 0x38；与 VL53L0X/TCS34725 同地址，需分时供电或换总线"
+      "notes": "地址固定 0x38；与 VL53L0X/TCS34725 同地址，需分时供电或换总线",
+      "aliases": [
+        "aht20",
+        "温湿度",
+        "温湿度传感器",
+        "温湿度模块",
+        "温湿",
+        "温度",
+        "湿度",
+        "测温测湿",
+        "temperature humidity",
+        "humid"
+      ],
+      "senses": [
+        "temperature",
+        "humidity"
+      ],
+      "actuates": [],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "SDA": "i2c_sda",
+        "SCL": "i2c_scl"
+      },
+      "width": 4,
+      "current_ma": 1.5,
+      "supply_v": [
+        2.2,
+        5.5
+      ],
+      "tier": "首发"
     },
     {
       "id": "sht30",
@@ -23,11 +58,41 @@
       "bus": "i2c",
       "address": "0x44 / 0x45",
       "voltage": "2.4–5.5V",
-      "pins": ["VCC", "GND", "SDA", "SCL"],
+      "pins": [
+        "VCC",
+        "GND",
+        "SDA",
+        "SCL"
+      ],
       "protocol": "I2C 1MHz；单次测量 0x2C06；CRC8",
       "datasheet": "https://sensirion.com/media/documents/213E6A3B/61641DC3/Sensirion_Humidity_Sensors_SHT3x_Datasheet_digital.pdf",
       "driver": "sht3x",
-      "notes": "ADDR 引脚选 0x44/0x45；比 AHT20 贵，精度更好"
+      "notes": "ADDR 引脚选 0x44/0x45；比 AHT20 贵，精度更好",
+      "aliases": [
+        "sht30",
+        "sht3x",
+        "高精度温湿度",
+        "温湿度",
+        "湿度"
+      ],
+      "senses": [
+        "temperature",
+        "humidity"
+      ],
+      "actuates": [],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "SDA": "i2c_sda",
+        "SCL": "i2c_scl"
+      },
+      "width": 4,
+      "current_ma": 1.0,
+      "supply_v": [
+        2.4,
+        5.5
+      ],
+      "tier": "扩展"
     },
     {
       "id": "bmp280",
@@ -36,11 +101,42 @@
       "bus": "i2c",
       "address": "0x76 / 0x77",
       "voltage": "1.71–3.6V",
-      "pins": ["VCC", "GND", "SDA", "SCL"],
+      "pins": [
+        "VCC",
+        "GND",
+        "SDA",
+        "SCL"
+      ],
       "protocol": "I2C 400kHz 或 SPI；ID 0x58；补偿算法必需",
       "datasheet": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp280-ds001.pdf",
       "driver": "bmp280",
-      "notes": "3.3V 器件；模块板常带 LDO，确认 VCC 耐受"
+      "notes": "3.3V 器件；模块板常带 LDO，确认 VCC 耐受",
+      "aliases": [
+        "bmp280",
+        "气压",
+        "大气压",
+        "气压计",
+        "海拔",
+        "天气气压"
+      ],
+      "senses": [
+        "pressure",
+        "temperature"
+      ],
+      "actuates": [],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "SDA": "i2c_sda",
+        "SCL": "i2c_scl"
+      },
+      "width": 4,
+      "current_ma": 1.0,
+      "supply_v": [
+        1.71,
+        3.6
+      ],
+      "tier": "扩展"
     },
     {
       "id": "mpu6050",
@@ -49,11 +145,50 @@
       "bus": "i2c",
       "address": "0x68 / 0x69",
       "voltage": "2.375–3.46V",
-      "pins": ["VCC", "GND", "SDA", "SCL", "INT"],
+      "pins": [
+        "VCC",
+        "GND",
+        "SDA",
+        "SCL",
+        "INT"
+      ],
       "protocol": "I2C 400kHz；WHO_AM_I 0x75=0x68；±2g/±250°/s 默认",
       "datasheet": "https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Datasheet1.pdf",
       "driver": "mpu6050",
-      "notes": "模块板多带 3.3V LDO；原始数据需 DMP/互补滤波"
+      "notes": "模块板多带 3.3V LDO；原始数据需 DMP/互补滤波",
+      "aliases": [
+        "mpu6050",
+        "mpu",
+        "陀螺仪",
+        "加速度计",
+        "姿态",
+        "imu",
+        "倾斜",
+        "摇晃",
+        "震动",
+        "六轴"
+      ],
+      "senses": [
+        "acceleration",
+        "gyro",
+        "tilt",
+        "motion"
+      ],
+      "actuates": [],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "SDA": "i2c_sda",
+        "SCL": "i2c_scl",
+        "INT": "gpio"
+      },
+      "width": 5,
+      "current_ma": 4.0,
+      "supply_v": [
+        2.375,
+        3.46
+      ],
+      "tier": "扩展"
     },
     {
       "id": "vl53l0x",
@@ -62,11 +197,44 @@
       "bus": "i2c",
       "address": "0x29",
       "voltage": "2.6–3.5V",
-      "pins": ["VCC", "GND", "SDA", "SCL", "XSHUT"],
+      "pins": [
+        "VCC",
+        "GND",
+        "SDA",
+        "SCL",
+        "XSHUT"
+      ],
       "protocol": "I2C 400kHz；默认 0x29；XSHUT 改地址",
       "datasheet": "https://www.st.com/resource/en/datasheet/vl53l0x.pdf",
       "driver": "vl53l0x",
-      "notes": "与 TCS34725 同地址 0x29；多颗需 XSHUT 分时改址"
+      "notes": "与 TCS34725 同地址 0x29；多颗需 XSHUT 分时改址",
+      "aliases": [
+        "vl53l0x",
+        "vl53",
+        "测距",
+        "距离",
+        "激光测距",
+        "tof",
+        "避障"
+      ],
+      "senses": [
+        "distance"
+      ],
+      "actuates": [],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "SDA": "i2c_sda",
+        "SCL": "i2c_scl",
+        "XSHUT": "gpio"
+      },
+      "width": 5,
+      "current_ma": 20.0,
+      "supply_v": [
+        2.6,
+        3.5
+      ],
+      "tier": "首发"
     },
     {
       "id": "tcs34725",
@@ -75,11 +243,43 @@
       "bus": "i2c",
       "address": "0x29",
       "voltage": "3.3V",
-      "pins": ["VCC", "GND", "SDA", "SCL", "LED"],
+      "pins": [
+        "VCC",
+        "GND",
+        "SDA",
+        "SCL",
+        "LED"
+      ],
       "protocol": "I2C 400kHz；ID 0x44/0x4D；RGBC 16-bit",
       "datasheet": "https://ams.com/documents/20143/36005/TCS3472_DS000390_3-00.pdf",
       "driver": "tcs34725",
-      "notes": "与 VL53L0X 同地址；模块板常带白光 LED"
+      "notes": "与 VL53L0X 同地址；模块板常带白光 LED",
+      "aliases": [
+        "tcs34725",
+        "颜色",
+        "颜色识别",
+        "rgb",
+        "色温",
+        "辨色"
+      ],
+      "senses": [
+        "color"
+      ],
+      "actuates": [],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "SDA": "i2c_sda",
+        "SCL": "i2c_scl",
+        "LED": "gpio"
+      },
+      "width": 5,
+      "current_ma": 3.0,
+      "supply_v": [
+        3.3,
+        3.3
+      ],
+      "tier": "扩展"
     },
     {
       "id": "apds9960",
@@ -88,11 +288,45 @@
       "bus": "i2c",
       "address": "0x39",
       "voltage": "3.3V",
-      "pins": ["VCC", "GND", "SDA", "SCL", "INT"],
+      "pins": [
+        "VCC",
+        "GND",
+        "SDA",
+        "SCL",
+        "INT"
+      ],
       "protocol": "I2C 400kHz；手势 FIFO； proximity/color",
       "datasheet": "https://docs.broadcom.com/doc/AV02-4191EN",
       "driver": "apds9960",
-      "notes": "手势算法需 IR LED 与阈值校准"
+      "notes": "手势算法需 IR LED 与阈值校准",
+      "aliases": [
+        "apds9960",
+        "手势",
+        "接近",
+        "手势识别",
+        "环境光"
+      ],
+      "senses": [
+        "gesture",
+        "proximity",
+        "ambient_light",
+        "color"
+      ],
+      "actuates": [],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "SDA": "i2c_sda",
+        "SCL": "i2c_scl",
+        "INT": "gpio"
+      },
+      "width": 5,
+      "current_ma": 2.0,
+      "supply_v": [
+        3.3,
+        3.3
+      ],
+      "tier": "扩展"
     },
     {
       "id": "ina219",
@@ -101,11 +335,47 @@
       "bus": "i2c",
       "address": "0x40–0x4F",
       "voltage": "3–5.5V",
-      "pins": ["VCC", "GND", "SDA", "SCL", "VIN+", "VIN-"],
+      "pins": [
+        "VCC",
+        "GND",
+        "SDA",
+        "SCL",
+        "VIN+",
+        "VIN-"
+      ],
       "protocol": "I2C 400kHz；12-bit；0–26V 共模",
       "datasheet": "https://www.ti.com/lit/ds/symlink/ina219.pdf",
       "driver": "ina219",
-      "notes": "JumperSmith V1 板载 1 颗；外接需注意共模范围"
+      "notes": "JumperSmith V1 板载 1 颗；外接需注意共模范围",
+      "aliases": [
+        "ina219",
+        "电流",
+        "电压",
+        "功率",
+        "电流检测",
+        "功耗"
+      ],
+      "senses": [
+        "voltage",
+        "current",
+        "power"
+      ],
+      "actuates": [],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "SDA": "i2c_sda",
+        "SCL": "i2c_scl",
+        "VIN+": "power",
+        "VIN-": "ground"
+      },
+      "width": 6,
+      "current_ma": 1.0,
+      "supply_v": [
+        3.0,
+        5.5
+      ],
+      "tier": "扩展"
     },
     {
       "id": "ads1115",
@@ -114,11 +384,42 @@
       "bus": "i2c",
       "address": "0x48–0x4B",
       "voltage": "2–5.5V",
-      "pins": ["VCC", "GND", "SDA", "SCL", "ALERT"],
+      "pins": [
+        "VCC",
+        "GND",
+        "SDA",
+        "SCL",
+        "ALERT"
+      ],
       "protocol": "I2C 400kHz；4 通道；PGA；860SPS",
       "datasheet": "https://www.ti.com/lit/ds/symlink/ads1115.pdf",
       "driver": "ads1115",
-      "notes": "专业版测量扩展；教育版可省"
+      "notes": "专业版测量扩展；教育版可省",
+      "aliases": [
+        "ads1115",
+        "adc",
+        "模拟输入",
+        "采集电压",
+        "16位adc"
+      ],
+      "senses": [
+        "analog"
+      ],
+      "actuates": [],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "SDA": "i2c_sda",
+        "SCL": "i2c_scl",
+        "ALERT": "gpio"
+      },
+      "width": 5,
+      "current_ma": 0.2,
+      "supply_v": [
+        2.0,
+        5.5
+      ],
+      "tier": "扩展"
     },
     {
       "id": "ssd1306",
@@ -127,11 +428,42 @@
       "bus": "i2c",
       "address": "0x3C / 0x3D",
       "voltage": "3.3V",
-      "pins": ["VCC", "GND", "SDA", "SCL"],
+      "pins": [
+        "VCC",
+        "GND",
+        "SDA",
+        "SCL"
+      ],
       "protocol": "I2C 400kHz；命令 0x00/数据 0x40；页寻址",
       "datasheet": "https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf",
       "driver": "ssd1306",
-      "notes": "JumperSmith V1 板载 0.91\" 128×32；地址 0x3C"
+      "notes": "JumperSmith V1 板载 0.91\" 128×32；地址 0x3C",
+      "aliases": [
+        "ssd1306",
+        "oled",
+        "屏幕",
+        "显示屏",
+        "显示",
+        "0.91寸",
+        "小屏"
+      ],
+      "senses": [],
+      "actuates": [
+        "display"
+      ],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "SDA": "i2c_sda",
+        "SCL": "i2c_scl"
+      },
+      "width": 4,
+      "current_ma": 10.0,
+      "supply_v": [
+        3.3,
+        3.3
+      ],
+      "tier": "首发"
     },
     {
       "id": "sh1106",
@@ -140,11 +472,40 @@
       "bus": "i2c",
       "address": "0x3C / 0x3D",
       "voltage": "3.3V",
-      "pins": ["VCC", "GND", "SDA", "SCL"],
+      "pins": [
+        "VCC",
+        "GND",
+        "SDA",
+        "SCL"
+      ],
       "protocol": "I2C 400kHz；132 列 RAM；页寻址",
       "datasheet": "https://www.displayfuture.com/Display/datasheet/controller/SH1106.pdf",
       "driver": "sh1106",
-      "notes": "与 SSD1306 指令接近但不完全兼容；偏移 2 列"
+      "notes": "与 SSD1306 指令接近但不完全兼容；偏移 2 列",
+      "aliases": [
+        "sh1106",
+        "oled",
+        "屏幕",
+        "显示屏",
+        "1.3寸"
+      ],
+      "senses": [],
+      "actuates": [
+        "display"
+      ],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "SDA": "i2c_sda",
+        "SCL": "i2c_scl"
+      },
+      "width": 4,
+      "current_ma": 12.0,
+      "supply_v": [
+        3.3,
+        3.3
+      ],
+      "tier": "扩展"
     },
     {
       "id": "pca9685",
@@ -153,11 +514,41 @@
       "bus": "i2c",
       "address": "0x40–0x7F",
       "voltage": "2.3–5.5V",
-      "pins": ["VCC", "GND", "SDA", "SCL", "OE"],
+      "pins": [
+        "VCC",
+        "GND",
+        "SDA",
+        "SCL",
+        "OE"
+      ],
       "protocol": "I2C 1MHz；12-bit PWM；50Hz 舵机模式",
       "datasheet": "https://www.nxp.com/docs/en/data-sheet/PCA9685.pdf",
       "driver": "pca9685",
-      "notes": "舵机/多路 LED；V+ 独立供电"
+      "notes": "舵机/多路 LED；V+ 独立供电",
+      "aliases": [
+        "pca9685",
+        "pwm驱动",
+        "16路pwm",
+        "舵机驱动板"
+      ],
+      "senses": [],
+      "actuates": [
+        "pwm"
+      ],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "SDA": "i2c_sda",
+        "SCL": "i2c_scl",
+        "OE": "gpio"
+      },
+      "width": 5,
+      "current_ma": 10.0,
+      "supply_v": [
+        2.3,
+        5.5
+      ],
+      "tier": "扩展"
     },
     {
       "id": "pcf8574",
@@ -166,11 +557,41 @@
       "bus": "i2c",
       "address": "0x20–0x27",
       "voltage": "2.5–6V",
-      "pins": ["VCC", "GND", "SDA", "SCL", "INT"],
+      "pins": [
+        "VCC",
+        "GND",
+        "SDA",
+        "SCL",
+        "INT"
+      ],
       "protocol": "I2C 100kHz；准双向 IO；上电高",
       "datasheet": "https://www.ti.com/lit/ds/symlink/pcf8574.pdf",
       "driver": "pcf8574",
-      "notes": "适合按键/LED；驱动能力弱"
+      "notes": "适合按键/LED；驱动能力弱",
+      "aliases": [
+        "pcf8574",
+        "io扩展",
+        "8位io",
+        "端口扩展"
+      ],
+      "senses": [],
+      "actuates": [
+        "io"
+      ],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "SDA": "i2c_sda",
+        "SCL": "i2c_scl",
+        "INT": "gpio"
+      },
+      "width": 5,
+      "current_ma": 0.1,
+      "supply_v": [
+        2.5,
+        6.0
+      ],
+      "tier": "扩展"
     },
     {
       "id": "mcp23017",
@@ -179,11 +600,40 @@
       "bus": "i2c",
       "address": "0x20–0x27",
       "voltage": "1.8–5.5V",
-      "pins": ["VCC", "GND", "SDA", "SCL", "INT"],
+      "pins": [
+        "VCC",
+        "GND",
+        "SDA",
+        "SCL",
+        "INT"
+      ],
       "protocol": "I2C 1.7MHz；16 GPIO；中断",
       "datasheet": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP23017-Data-Sheet-DS20001952C.pdf",
       "driver": "mcp23017",
-      "notes": "比 PCF8574 更强；Jumperless V5 用 MCP23S17 SPI 版"
+      "notes": "比 PCF8574 更强；Jumperless V5 用 MCP23S17 SPI 版",
+      "aliases": [
+        "mcp23017",
+        "io扩展",
+        "16位io"
+      ],
+      "senses": [],
+      "actuates": [
+        "io"
+      ],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "SDA": "i2c_sda",
+        "SCL": "i2c_scl",
+        "INT": "gpio"
+      },
+      "width": 5,
+      "current_ma": 1.0,
+      "supply_v": [
+        1.8,
+        5.5
+      ],
+      "tier": "扩展"
     },
     {
       "id": "mcp3008",
@@ -192,11 +642,47 @@
       "bus": "spi",
       "address": "CS",
       "voltage": "2.7–5.5V",
-      "pins": ["VDD", "VREF", "AGND", "DGND", "CLK", "DOUT", "DIN", "CS"],
+      "pins": [
+        "VDD",
+        "VREF",
+        "AGND",
+        "DGND",
+        "CLK",
+        "DOUT",
+        "DIN",
+        "CS"
+      ],
       "protocol": "SPI Mode 0/1；10-bit；最高 200kSPS",
       "datasheet": "https://ww1.microchip.com/downloads/en/DeviceDoc/21295d.pdf",
       "driver": "mcp3008",
-      "notes": "模拟传感器扩展；VREF 决定量程"
+      "notes": "模拟传感器扩展；VREF 决定量程",
+      "aliases": [
+        "mcp3008",
+        "adc",
+        "8通道adc",
+        "模拟采集"
+      ],
+      "senses": [
+        "analog"
+      ],
+      "actuates": [],
+      "pin_roles": {
+        "VDD": "power",
+        "VREF": "power",
+        "AGND": "ground",
+        "DGND": "ground",
+        "CLK": "spi_sck",
+        "DOUT": "spi_miso",
+        "DIN": "spi_mosi",
+        "CS": "spi_cs"
+      },
+      "width": 8,
+      "current_ma": 0.5,
+      "supply_v": [
+        2.7,
+        5.5
+      ],
+      "tier": "扩展"
     },
     {
       "id": "max7219",
@@ -205,11 +691,43 @@
       "bus": "spi",
       "address": "CS",
       "voltage": "4–5.5V",
-      "pins": ["VCC", "GND", "DIN", "CS", "CLK"],
+      "pins": [
+        "VCC",
+        "GND",
+        "DIN",
+        "CS",
+        "CLK"
+      ],
       "protocol": "SPI Mode 0；16-bit 帧；扫描 8 位",
       "datasheet": "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX7219-MAX7221.pdf",
       "driver": "max7219",
-      "notes": "级联 DOUT→DIN；5V 供电"
+      "notes": "级联 DOUT→DIN；5V 供电",
+      "aliases": [
+        "max7219",
+        "点阵",
+        "led点阵",
+        "数码管",
+        "8x8"
+      ],
+      "senses": [],
+      "actuates": [
+        "display",
+        "led"
+      ],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "DIN": "spi_mosi",
+        "CS": "spi_cs",
+        "CLK": "spi_sck"
+      },
+      "width": 5,
+      "current_ma": 100.0,
+      "supply_v": [
+        4.0,
+        5.5
+      ],
+      "tier": "扩展"
     },
     {
       "id": "rc522",
@@ -218,11 +736,48 @@
       "bus": "spi",
       "address": "CS",
       "voltage": "2.5–3.3V",
-      "pins": ["3.3V", "GND", "MOSI", "MISO", "SCK", "SDA/CS", "RST"],
+      "pins": [
+        "3.3V",
+        "GND",
+        "MOSI",
+        "MISO",
+        "SCK",
+        "SDA/CS",
+        "RST"
+      ],
       "protocol": "SPI Mode 0；ISO14443A；MIFARE Classic",
       "datasheet": "https://www.nxp.com/docs/en/data-sheet/MFRC522.pdf",
       "driver": "rc522",
-      "notes": "3.3V！5V 会损坏；天线附近禁止覆铜"
+      "notes": "3.3V！5V 会损坏；天线附近禁止覆铜",
+      "aliases": [
+        "rc522",
+        "rfid",
+        "nfc",
+        "刷卡",
+        "读卡",
+        "门禁",
+        "id卡"
+      ],
+      "senses": [
+        "card"
+      ],
+      "actuates": [],
+      "pin_roles": {
+        "3.3V": "power",
+        "GND": "ground",
+        "MOSI": "spi_mosi",
+        "MISO": "spi_miso",
+        "SCK": "spi_sck",
+        "SDA/CS": "spi_cs",
+        "RST": "gpio"
+      },
+      "width": 7,
+      "current_ma": 26.0,
+      "supply_v": [
+        2.5,
+        3.3
+      ],
+      "tier": "首发"
     },
     {
       "id": "w25q64",
@@ -231,11 +786,44 @@
       "bus": "spi",
       "address": "CS",
       "voltage": "2.7–3.6V",
-      "pins": ["VCC", "GND", "CS", "CLK", "DI", "DO"],
+      "pins": [
+        "VCC",
+        "GND",
+        "CS",
+        "CLK",
+        "DI",
+        "DO"
+      ],
       "protocol": "SPI Mode 0/3；64Mbit；4KB 扇区",
       "datasheet": "https://www.winbond.com/resource-files/w25q64jv%20revj%2003272018%20plus.pdf",
       "driver": "w25qxx",
-      "notes": "项目/日志存储；JEDEC ID 0xEF4017"
+      "notes": "项目/日志存储；JEDEC ID 0xEF4017",
+      "aliases": [
+        "w25q64",
+        "flash",
+        "存储",
+        "spi flash",
+        "记录"
+      ],
+      "senses": [],
+      "actuates": [
+        "storage"
+      ],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "CS": "spi_cs",
+        "CLK": "spi_sck",
+        "DI": "spi_mosi",
+        "DO": "spi_miso"
+      },
+      "width": 6,
+      "current_ma": 4.0,
+      "supply_v": [
+        2.7,
+        3.6
+      ],
+      "tier": "扩展"
     },
     {
       "id": "neo6m",
@@ -244,11 +832,42 @@
       "bus": "uart",
       "address": "9600 8N1",
       "voltage": "3.3–5V",
-      "pins": ["VCC", "GND", "TX", "RX"],
+      "pins": [
+        "VCC",
+        "GND",
+        "TX",
+        "RX"
+      ],
       "protocol": "UART 9600 8N1；NMEA 0183；1Hz",
       "datasheet": "https://www.u-blox.com/sites/default/files/products/documents/NEO-6_DataSheet_%28GPS.G6-HW-09005%29.pdf",
       "driver": "nmea",
-      "notes": "冷启动 27s；室内无星；天线需室外"
+      "notes": "冷启动 27s；室内无星；天线需室外",
+      "aliases": [
+        "neo6m",
+        "neo-6m",
+        "gps",
+        "定位",
+        "经纬度",
+        "北斗",
+        "卫星定位"
+      ],
+      "senses": [
+        "location"
+      ],
+      "actuates": [],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "TX": "uart_tx",
+        "RX": "uart_rx"
+      },
+      "width": 4,
+      "current_ma": 40.0,
+      "supply_v": [
+        3.3,
+        5.0
+      ],
+      "tier": "扩展"
     },
     {
       "id": "hc05",
@@ -257,11 +876,42 @@
       "bus": "uart",
       "address": "9600/38400 8N1",
       "voltage": "3.3–5V",
-      "pins": ["VCC", "GND", "TX", "RX", "KEY"],
+      "pins": [
+        "VCC",
+        "GND",
+        "TX",
+        "RX",
+        "KEY"
+      ],
       "protocol": "UART AT 模式 38400；SPP 透传",
       "datasheet": "https://www.sparkfun.com/datasheets/Wireless/Bluetooth/HC-05.pdf",
       "driver": "hc05",
-      "notes": "模块板多带 LDO；TX 3.3V 电平"
+      "notes": "模块板多带 LDO；TX 3.3V 电平",
+      "aliases": [
+        "hc05",
+        "hc-05",
+        "蓝牙",
+        "串口蓝牙",
+        "无线串口"
+      ],
+      "senses": [],
+      "actuates": [
+        "comm"
+      ],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "TX": "uart_tx",
+        "RX": "uart_rx",
+        "KEY": "gpio"
+      },
+      "width": 5,
+      "current_ma": 40.0,
+      "supply_v": [
+        3.3,
+        5.0
+      ],
+      "tier": "扩展"
     },
     {
       "id": "dfplayer",
@@ -270,11 +920,45 @@
       "bus": "uart",
       "address": "9600 8N1",
       "voltage": "3.2–5V",
-      "pins": ["VCC", "GND", "TX", "RX", "SPK1", "SPK2"],
+      "pins": [
+        "VCC",
+        "GND",
+        "TX",
+        "RX",
+        "SPK1",
+        "SPK2"
+      ],
       "protocol": "UART 9600；10-byte 帧；0x7E 开头",
       "datasheet": "https://wiki.dfrobot.com/DFPlayer_Mini_SKU_DFR0299",
       "driver": "dfplayer",
-      "notes": "TF 卡 FAT16/32；喇叭直连；串口电阻 1k"
+      "notes": "TF 卡 FAT16/32；喇叭直连；串口电阻 1k",
+      "aliases": [
+        "dfplayer",
+        "mp3",
+        "语音",
+        "播放",
+        "音乐",
+        "喇叭"
+      ],
+      "senses": [],
+      "actuates": [
+        "audio"
+      ],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "TX": "uart_tx",
+        "RX": "uart_rx",
+        "SPK1": "audio",
+        "SPK2": "audio"
+      },
+      "width": 6,
+      "current_ma": 20.0,
+      "supply_v": [
+        3.2,
+        5.0
+      ],
+      "tier": "扩展"
     },
     {
       "id": "pms5003",
@@ -283,11 +967,44 @@
       "bus": "uart",
       "address": "9600 8N1",
       "voltage": "5V",
-      "pins": ["VCC", "GND", "TX", "RX", "SET", "RESET"],
+      "pins": [
+        "VCC",
+        "GND",
+        "TX",
+        "RX",
+        "SET",
+        "RESET"
+      ],
       "protocol": "UART 9600；32-byte 帧；0x42 0x4D 开头",
       "datasheet": "https://www.plantower.com/content/2022/09/27/20220927152640963.pdf",
       "driver": "pmsx003",
-      "notes": "5V 风扇；需独立供电/滤波"
+      "notes": "5V 风扇；需独立供电/滤波",
+      "aliases": [
+        "pms5003",
+        "粉尘",
+        "pm2.5",
+        "空气质量",
+        "颗粒物"
+      ],
+      "senses": [
+        "dust"
+      ],
+      "actuates": [],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "TX": "uart_tx",
+        "RX": "uart_rx",
+        "SET": "gpio",
+        "RESET": "gpio"
+      },
+      "width": 6,
+      "current_ma": 100.0,
+      "supply_v": [
+        5.0,
+        5.0
+      ],
+      "tier": "扩展"
     },
     {
       "id": "ds18b20",
@@ -296,11 +1013,40 @@
       "bus": "onewire",
       "address": "64-bit ROM",
       "voltage": "3–5.5V",
-      "pins": ["VCC", "GND", "DQ"],
+      "pins": [
+        "VCC",
+        "GND",
+        "DQ"
+      ],
       "protocol": "1-Wire；4.7k 上拉；12-bit 0.0625°C",
       "datasheet": "https://www.analog.com/media/en/technical-documentation/data-sheets/DS18B20.pdf",
       "driver": "ds18b20",
-      "notes": "长线需强上拉；ROM 搜索多颗"
+      "notes": "长线需强上拉；ROM 搜索多颗",
+      "aliases": [
+        "ds18b20",
+        "水温",
+        "防水温度",
+        "单总线温度",
+        "温度探头",
+        "体温",
+        "温度"
+      ],
+      "senses": [
+        "temperature"
+      ],
+      "actuates": [],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "DQ": "onewire"
+      },
+      "width": 3,
+      "current_ma": 1.5,
+      "supply_v": [
+        3.0,
+        5.5
+      ],
+      "tier": "扩展"
     },
     {
       "id": "sg90",
@@ -309,11 +1055,39 @@
       "bus": "pwm",
       "address": "PWM 50Hz",
       "voltage": "4.8–6V",
-      "pins": ["VCC", "GND", "PWM"],
+      "pins": [
+        "VCC",
+        "GND",
+        "PWM"
+      ],
       "protocol": "PWM 50Hz；0.5–2.5ms → 0–180°",
       "datasheet": "http://www.ee.ic.ac.uk/pcheung/teaching/DE1_EE/stores/sg90_datasheet.pdf",
       "driver": "servo",
-      "notes": "堵转电流大；电源直连，不要走 CH446Q"
+      "notes": "堵转电流大；电源直连，不要走 CH446Q",
+      "aliases": [
+        "sg90",
+        "舵机",
+        "伺服",
+        "转角",
+        "扫动"
+      ],
+      "senses": [],
+      "actuates": [
+        "servo",
+        "motion"
+      ],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "PWM": "pwm"
+      },
+      "width": 3,
+      "current_ma": 200.0,
+      "supply_v": [
+        4.8,
+        6.0
+      ],
+      "tier": "首发"
     },
     {
       "id": "l298n",
@@ -322,11 +1096,49 @@
       "bus": "gpio",
       "address": "IN1–IN4 / ENA/ENB",
       "voltage": "5–35V",
-      "pins": ["VCC", "GND", "IN1", "IN2", "IN3", "IN4", "ENA", "ENB"],
+      "pins": [
+        "VCC",
+        "GND",
+        "IN1",
+        "IN2",
+        "IN3",
+        "IN4",
+        "ENA",
+        "ENB"
+      ],
       "protocol": "GPIO + PWM；方向/使能",
       "datasheet": "https://www.st.com/resource/en/datasheet/l298.pdf",
       "driver": "l298n",
-      "notes": "大电流；电机电源与逻辑电源分离"
+      "notes": "大电流；电机电源与逻辑电源分离",
+      "aliases": [
+        "l298n",
+        "电机",
+        "马达",
+        "电机驱动",
+        "正反转",
+        "小车"
+      ],
+      "senses": [],
+      "actuates": [
+        "motor"
+      ],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "IN1": "gpio",
+        "IN2": "gpio",
+        "IN3": "gpio",
+        "IN4": "gpio",
+        "ENA": "gpio",
+        "ENB": "gpio"
+      },
+      "width": 8,
+      "current_ma": 10.0,
+      "supply_v": [
+        5.0,
+        35.0
+      ],
+      "tier": "扩展"
     },
     {
       "id": "tb6612",
@@ -335,11 +1147,46 @@
       "bus": "gpio",
       "address": "AIN1/AIN2/PWMA",
       "voltage": "2.7–5.5V 逻辑；VM 15V",
-      "pins": ["VCC", "GND", "VM", "AIN1", "AIN2", "PWMA", "STBY"],
+      "pins": [
+        "VCC",
+        "GND",
+        "VM",
+        "AIN1",
+        "AIN2",
+        "PWMA",
+        "STBY"
+      ],
       "protocol": "GPIO + PWM；1.2A 连续",
       "datasheet": "https://www.toshiba-semicon-storage.com/info/TB6612FNG_datasheet_en_20141001.pdf",
       "driver": "tb6612",
-      "notes": "比 L298N 效率高；电机电源直连"
+      "notes": "比 L298N 效率高；电机电源直连",
+      "aliases": [
+        "tb6612",
+        "tb6612fng",
+        "电机驱动",
+        "电机",
+        "马达"
+      ],
+      "senses": [],
+      "actuates": [
+        "motor"
+      ],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "VM": "power",
+        "AIN1": "gpio",
+        "AIN2": "gpio",
+        "PWMA": "gpio",
+        "STBY": "gpio"
+      },
+      "width": 7,
+      "current_ma": 1.0,
+      "supply_v": [
+        2.7,
+        5.5
+      ],
+      "tier": "扩展"
     },
     {
       "id": "ws2812b",
@@ -348,11 +1195,42 @@
       "bus": "gpio",
       "address": "单线 800kHz",
       "voltage": "5V",
-      "pins": ["VCC", "GND", "DIN", "DOUT"],
+      "pins": [
+        "VCC",
+        "GND",
+        "DIN",
+        "DOUT"
+      ],
       "protocol": "单线归零码 800kHz；GRB；5V 电平",
       "datasheet": "https://cdn-shop.adafruit.com/datasheets/WS2812B.pdf",
       "driver": "ws2812",
-      "notes": "3.3V 数据需电平转换/首颗 5V；大电流独立供电"
+      "notes": "3.3V 数据需电平转换/首颗 5V；大电流独立供电",
+      "aliases": [
+        "ws2812",
+        "ws2812b",
+        "灯带",
+        "彩灯",
+        "rgb灯",
+        "呼吸灯带"
+      ],
+      "senses": [],
+      "actuates": [
+        "light",
+        "color"
+      ],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "DIN": "spi_mosi",
+        "DOUT": "spi_miso"
+      },
+      "width": 4,
+      "current_ma": 300.0,
+      "supply_v": [
+        5.0,
+        5.0
+      ],
+      "tier": "扩展"
     },
     {
       "id": "ldr",
@@ -361,11 +1239,39 @@
       "bus": "analog",
       "address": "ADC",
       "voltage": "3.3–5V",
-      "pins": ["VCC", "GND", "AO"],
+      "pins": [
+        "VCC",
+        "GND",
+        "AO"
+      ],
       "protocol": "模拟分压；ADC 12-bit",
       "datasheet": "https://www.ladyada.net/media/sensors/GL5528.pdf",
       "driver": "adc",
-      "notes": "需串联固定电阻；光照-阻值非线性"
+      "notes": "需串联固定电阻；光照-阻值非线性",
+      "aliases": [
+        "ldr",
+        "光敏",
+        "光敏电阻",
+        "光照",
+        "亮度",
+        "天黑"
+      ],
+      "senses": [
+        "light"
+      ],
+      "actuates": [],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "AO": "analog_in"
+      },
+      "width": 3,
+      "current_ma": 0.1,
+      "supply_v": [
+        3.3,
+        5.0
+      ],
+      "tier": "扩展"
     },
     {
       "id": "thermistor",
@@ -374,11 +1280,38 @@
       "bus": "analog",
       "address": "ADC",
       "voltage": "3.3–5V",
-      "pins": ["VCC", "GND", "AO"],
+      "pins": [
+        "VCC",
+        "GND",
+        "AO"
+      ],
       "protocol": "模拟分压；Beta 公式/查表",
       "datasheet": "https://www.thermistors.com/",
       "driver": "adc",
-      "notes": "10k NTC + 10k 分压；非线性"
+      "notes": "10k NTC + 10k 分压；非线性",
+      "aliases": [
+        "热敏",
+        "热敏电阻",
+        "ntc",
+        "温度电阻",
+        "温度"
+      ],
+      "senses": [
+        "temperature"
+      ],
+      "actuates": [],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "AO": "analog_in"
+      },
+      "width": 3,
+      "current_ma": 0.1,
+      "supply_v": [
+        3.3,
+        5.0
+      ],
+      "tier": "扩展"
     },
     {
       "id": "soil_moisture",
@@ -387,11 +1320,38 @@
       "bus": "analog",
       "address": "ADC",
       "voltage": "3.3–5V",
-      "pins": ["VCC", "GND", "AO"],
+      "pins": [
+        "VCC",
+        "GND",
+        "AO"
+      ],
       "protocol": "模拟分压；电容式更耐腐蚀",
       "datasheet": "https://www.dfrobot.com/product-1025.html",
       "driver": "adc",
-      "notes": "电阻式易电解腐蚀；建议电容式"
+      "notes": "电阻式易电解腐蚀；建议电容式",
+      "aliases": [
+        "土壤湿度",
+        "土壤",
+        "浇花",
+        "水分",
+        "湿度传感器"
+      ],
+      "senses": [
+        "soil_moisture"
+      ],
+      "actuates": [],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "AO": "analog_in"
+      },
+      "width": 3,
+      "current_ma": 5.0,
+      "supply_v": [
+        3.3,
+        5.0
+      ],
+      "tier": "扩展"
     },
     {
       "id": "relay",
@@ -400,11 +1360,40 @@
       "bus": "gpio",
       "address": "GPIO",
       "voltage": "5V",
-      "pins": ["VCC", "GND", "IN"],
+      "pins": [
+        "VCC",
+        "GND",
+        "IN"
+      ],
       "protocol": "GPIO 高/低电平触发；光耦隔离",
       "datasheet": "https://www.omron.com/ecb/products/pdf/en-g5le.pdf",
       "driver": "relay",
-      "notes": "线圈电流大；不要走 CH446Q；高压侧注意安规"
+      "notes": "线圈电流大；不要走 CH446Q；高压侧注意安规",
+      "aliases": [
+        "继电器",
+        "relay",
+        "开锁",
+        "大电流开关",
+        "水泵",
+        "电磁锁"
+      ],
+      "senses": [],
+      "actuates": [
+        "relay",
+        "switch"
+      ],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "IN": "gpio"
+      },
+      "width": 3,
+      "current_ma": 70.0,
+      "supply_v": [
+        5.0,
+        5.0
+      ],
+      "tier": "扩展"
     },
     {
       "id": "led",
@@ -413,11 +1402,38 @@
       "bus": "gpio",
       "address": "GPIO",
       "voltage": "3.3–5V",
-      "pins": ["VCC", "GND", "IN"],
+      "pins": [
+        "VCC",
+        "GND",
+        "IN"
+      ],
       "protocol": "GPIO 高电平点亮；串 220Ω 限流",
       "datasheet": "https://www.vishay.com/docs/83000/tlur6400.pdf",
       "driver": "led",
-      "notes": "必须限流；极性 A/K"
+      "notes": "必须限流；极性 A/K",
+      "aliases": [
+        "led",
+        "灯",
+        "指示灯",
+        "发光二极管",
+        "点亮"
+      ],
+      "senses": [],
+      "actuates": [
+        "light"
+      ],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "IN": "gpio"
+      },
+      "width": 3,
+      "current_ma": 12.0,
+      "supply_v": [
+        3.3,
+        5.0
+      ],
+      "tier": "扩展"
     },
     {
       "id": "buzzer",
@@ -426,11 +1442,39 @@
       "bus": "gpio",
       "address": "GPIO",
       "voltage": "3.3–5V",
-      "pins": ["VCC", "GND", "IN"],
+      "pins": [
+        "VCC",
+        "GND",
+        "IN"
+      ],
       "protocol": "GPIO 高电平响；有源/无源需区分",
       "datasheet": "https://www.dfrobot.com/product-1259.html",
       "driver": "buzzer",
-      "notes": "无源需 PWM 方波；有源直接 GPIO"
+      "notes": "无源需 PWM 方波；有源直接 GPIO",
+      "aliases": [
+        "蜂鸣器",
+        "buzzer",
+        "报警",
+        "响声",
+        "滴滴",
+        "提示音"
+      ],
+      "senses": [],
+      "actuates": [
+        "sound"
+      ],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "IN": "gpio"
+      },
+      "width": 3,
+      "current_ma": 30.0,
+      "supply_v": [
+        3.3,
+        5.0
+      ],
+      "tier": "扩展"
     },
     {
       "id": "button",
@@ -439,11 +1483,38 @@
       "bus": "gpio",
       "address": "GPIO",
       "voltage": "3.3–5V",
-      "pins": ["VCC", "GND", "OUT"],
+      "pins": [
+        "VCC",
+        "GND",
+        "OUT"
+      ],
       "protocol": "GPIO 上拉/下拉；软件消抖 20ms",
       "datasheet": "https://www.omron.com/ecb/products/pdf/en-b3f.pdf",
       "driver": "button",
-      "notes": "10k 上拉/下拉；机械抖动"
+      "notes": "10k 上拉/下拉；机械抖动",
+      "aliases": [
+        "按键",
+        "按钮",
+        "button",
+        "轻触",
+        "开关量"
+      ],
+      "senses": [
+        "button"
+      ],
+      "actuates": [],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "OUT": "gpio"
+      },
+      "width": 3,
+      "current_ma": 0.0,
+      "supply_v": [
+        3.3,
+        5.0
+      ],
+      "tier": "扩展"
     },
     {
       "id": "potentiometer",
@@ -452,11 +1523,39 @@
       "bus": "analog",
       "address": "ADC",
       "voltage": "3.3–5V",
-      "pins": ["VCC", "GND", "AO"],
+      "pins": [
+        "VCC",
+        "GND",
+        "AO"
+      ],
       "protocol": "模拟分压；ADC 12-bit",
       "datasheet": "https://www.bourns.com/docs/Product-Datasheets/PDB12.pdf",
       "driver": "adc",
-      "notes": "10k 推荐；两端 VCC/GND，中间 AO"
+      "notes": "10k 推荐；两端 VCC/GND，中间 AO",
+      "aliases": [
+        "电位器",
+        "旋钮",
+        "可调电阻",
+        "滑变",
+        "调节"
+      ],
+      "senses": [
+        "position",
+        "analog"
+      ],
+      "actuates": [],
+      "pin_roles": {
+        "VCC": "power",
+        "GND": "ground",
+        "AO": "analog_in"
+      },
+      "width": 3,
+      "current_ma": 0.0,
+      "supply_v": [
+        3.3,
+        5.0
+      ],
+      "tier": "扩展"
     }
   ]
 }

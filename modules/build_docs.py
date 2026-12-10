@@ -49,14 +49,18 @@ lines.append("> **V1 是 5V/3.3V 信号级**：电机、继电器、灯带、舵
 lines.append("")
 lines.append("## 2. 模块总表")
 lines.append("")
-lines.append("| ID | 模块 | 类别 | 总线 | 地址/引脚 | 电压 | 协议 | 规格书 | 备注 |")
-lines.append("|---|---|---|---|---|---|---|---|---|")
+lines.append("| ID | 模块 | 类别 | 总线 | 地址/引脚 | 电压 | 电流 | 能力 | 协议 | 规格书 | 备注 |")
+lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
 for m in mods:
     ds = m.get("datasheet", "")
     ds_cell = f"[规格书]({ds})" if ds else "—"
+    capability = ", ".join((m.get("senses") or []) + (m.get("actuates") or [])) or "—"
+    current = f'{m["current_ma"]:g} mA' if m.get("current_ma") is not None else "—"
     lines.append(
-        f"| `{m['id']}` | {m['name']} | {m['category']} | `{m['bus']}` | {m.get('address','—')} | {m.get('voltage','—')} | {m.get('protocol','—')} | {ds_cell} | {m.get('notes','')} |"
+        f"| `{m['id']}` | {m['name']} | {m['category']} | `{m['bus']}` | {m.get('address','—')} | {m.get('voltage','—')} | {current} | {capability} | {m.get('protocol','—')} | {ds_cell} | {m.get('notes','')} |"
     )
+lines.append("")
+lines.append("> 能力字段（`senses`/`actuates`）驱动 Agent 的意图识别；`current_ma` 用于 500mA 预算；`width` 是模块在面包板上占的列数。")
 lines.append("")
 lines.append("## 3. 按总线分组")
 lines.append("")
@@ -68,8 +72,14 @@ for bus, title in BUS_ORDER:
     lines.append("")
     for m in subset:
         lines.append(f"- **{m['name']}** (`{m['id']}`) — {m.get('protocol','')}")
+        if m.get("aliases"):
+            lines.append(f"  - 常见叫法：{'、'.join(m['aliases'][:6])}")
+        if m.get("senses") or m.get("actuates"):
+            lines.append(f"  - 能力：{'、'.join((m.get('senses') or []) + (m.get('actuates') or []))}")
+        if m.get("pin_roles"):
+            lines.append(f"  - 引脚角色：{', '.join(f'{k}={v}' for k, v in m['pin_roles'].items())}")
         if m.get("address"):
-            lines.append(f"  - 地址/选择：`{m['address']}`；电压：{m.get('voltage','—')}")
+            lines.append(f"  - 地址/选择：`{m['address']}`；电压：{m.get('voltage','—')}；电流：{m.get('current_ma','—')} mA")
         lines.append(f"  - 规格书：{m.get('datasheet','—')}")
         if m.get("notes"):
             lines.append(f"  - 备注：{m['notes']}")
