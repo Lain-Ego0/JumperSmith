@@ -99,6 +99,11 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/state":
                 with API.lock:
                     self._send(200, {"state": API.device.state()})
+            elif path == "/api/recognize":
+                from . import recognize as recognizer
+
+                prompt = (query.get("q") or [""])[0]
+                self._send(200, recognizer.recognize(prompt).to_dict())
             else:
                 self._send(404, {"error": "not found", "path": path})
         except DeviceError as exc:
@@ -116,6 +121,14 @@ class Handler(BaseHTTPRequestHandler):
                     prompt = str(data.get("prompt", "")).strip()
                     plan = device.ask(prompt)
                     self._send(200, {"ok": True, "plan": plan, "state": device.state()})
+                elif path == "/api/recognize":
+                    from . import recognize as recognizer
+
+                    result = recognizer.recognize(str(data.get("prompt", "")))
+                    self._send(200, result.to_dict())
+                elif path == "/api/route":
+                    plan = device.ask(str(data.get("prompt", "")))
+                    self._send(200, {"ok": True, "route": plan.get("route"), "nets": plan.get("nets")})
                 elif path == "/api/power":
                     self._send(200, {"ok": True, **device.set_power(bool(data.get("on", True)))})
                 elif path == "/api/place":

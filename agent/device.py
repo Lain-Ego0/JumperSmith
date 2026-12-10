@@ -11,7 +11,7 @@ import json
 from datetime import datetime
 from typing import Any
 
-from . import catalog, templates
+from . import catalog
 
 
 class DeviceError(RuntimeError):
@@ -146,70 +146,148 @@ class Device:
     # agent ask / plan
     # ------------------------------------------------------------------
     def ask(self, prompt: str) -> dict[str, Any]:
+        """Recognise a prompt, place the modules, route the board, return a plan.
+
+        Refuses loudly (``DeviceError``) when the prompt cannot be mapped to a
+        circuit; the previous behaviour of silently returning AHT20+OLED is gone.
+        """
+        from . import recognize, router
+
         if not prompt or not prompt.strip():
             raise DeviceError("prompt is empty")
-        template_id = templates.detect(prompt)
-        template = templates.get(template_id)
-        if not template:
-            raise DeviceError(f"no template for: {prompt}")
+
+        try:
+            rec = recognize.recognize(prompt)
+        except recognize.RecognitionError as exc:
+            raise DeviceError(f"{exc}；建议：{'；'.join(exc.suggestions)}") from exc
+
+        if not rec.supported:
+            hints = "；".join(rec.suggestions) if rec.suggestions else "换个说法再试"
+            raise DeviceError(f"没有识别出电路：{rec.unsupported_reason}。建议：{hints}")
+
         self.reset()
         self._log(f"ask: {prompt}")
-        self._log(f"intent: {template_id} ({template['title']})")
+        self._log(f"recognized: {rec.template} (confidence {rec.confidence:.2f})")
 
-        for item in template["modules"]:
-            self.place(
-                item["id"],
-                bus=item.get("bus"),
-                pin=item.get("pin"),
-                addr=item.get("addr"),
-            )
+        for item in rec.modules:
+            self.place(item.module_id, bus=item.bus, pin=item.pin)
 
-        self.measurements = copy.deepcopy(template.get("measurements", {}))
-        self.oled = list(template.get("oled", []))
-        self._log(f"init: {len(template.get('init', []))} steps")
-        self._log(f"oled: {' | '.join(self.oled)}")
+        for signal, pin in rec.bus_pins.items():
+            bus = signal.split("_")[0]
+            key = {
+                "i2c_sda": "SDA",
+                "i2c_scl": "SCL",
+                "spi_sck": "SCK",
+                "spi_mosi": "MOSI",
+                "spi_miso": "MISO",
+                "uart_tx": "TX",
+                "uart_rx": "RX",
+                "onewire": "DQ",
+            }.get(signal)
+            if key and bus in self.buses:
+                self.buses[bus]["pins"][key] = pin
 
-        plan = {
-            "template": template_id,
-            "title": template["title"],
+        nets = [{"name": net["name"], "nodes": list(net["terminals"])} for net in rec.connections]
+        self.nets = nets
+        self.measurements = self._measurements(rec)
+        self.oled = self._oled(rec)
+
+        plan: dict[str, Any] = {
+            "template": rec.template,
+            "title": rec.title,
             "prompt": prompt,
             "modules": copy.deepcopy(self.modules),
             "buses": copy.deepcopy(self.buses),
-            "nets": self._build_nets(template),
-            "init": list(template.get("init", [])),
+            "nets": nets,
+            "init": self._init_steps(rec),
             "measurements": copy.deepcopy(self.measurements),
             "oled": list(self.oled),
-            "warnings": list(template.get("warnings", [])),
+            "warnings": list(rec.warnings),
+            "recognition": rec.to_dict(),
         }
+
+        components = [
+            {"ref": m["uid"], "module": m["module_id"], "pins": list(m.get("pins", []))}
+            for m in self.modules
+        ]
+        try:
+            result = router.route(components, rec.connections)
+        except router.RouteError as exc:
+            raise DeviceError(f"无法自动布线（{exc.code}）：{exc}；建议：{'；'.join(exc.hints) or '简化电路'}") from exc
+
+        plan["route"] = result.to_dict()
+        plan["switches"] = result.switches
+        plan["warnings"].extend(result.warnings)
+        self._log(f"routed: {result.stats['signal_nets']} nets, {result.stats['switches']} switches")
         self.last_plan = plan
         return plan
 
-    def _build_nets(self, template: dict[str, Any]) -> list[dict[str, Any]]:
-        nets: list[dict[str, Any]] = []
-        for bus, state in self.buses.items():
-            pins = state["pins"]
-            if bus == "i2c":
-                nets.append({"name": "I2C_SDA", "nodes": ["ESP32." + pins["SDA"]] + [f"{d['uid']}.SDA" for d in state["devices"]]})
-                nets.append({"name": "I2C_SCL", "nodes": ["ESP32." + pins["SCL"]] + [f"{d['uid']}.SCL" for d in state["devices"]]})
-            elif bus == "spi":
-                nets.append({"name": "SPI_SCK", "nodes": ["ESP32." + pins["SCK"]] + [f"{d['uid']}.SCK" for d in state["devices"]]})
-                nets.append({"name": "SPI_MOSI", "nodes": ["ESP32." + pins["MOSI"]] + [f"{d['uid']}.MOSI" for d in state["devices"]]})
-                nets.append({"name": "SPI_MISO", "nodes": ["ESP32." + pins["MISO"]] + [f"{d['uid']}.MISO" for d in state["devices"]]})
-                for d in state["devices"]:
-                    nets.append({"name": f"CS_{d['uid']}", "nodes": [f"ESP32.{d.get('pin') or 'GPIO10'}", f"{d['uid']}.CS"]})
-            elif bus == "uart":
-                first = state["devices"][0]
-                nets.append({"name": "UART_TX", "nodes": ["ESP32." + pins["TX"], f"{first['uid']}.RX"]})
-                nets.append({"name": "UART_RX", "nodes": ["ESP32." + pins["RX"], f"{first['uid']}.TX"]})
-            elif bus == "onewire":
-                nets.append({"name": "1WIRE_DQ", "nodes": ["ESP32." + pins["DQ"]] + [f"{d['uid']}.DQ" for d in state["devices"]]})
-            elif bus == "analog":
-                for d in state["devices"]:
-                    nets.append({"name": f"AO_{d['uid']}", "nodes": [f"ESP32.{pins['AO']}", f"{d['uid']}.AO"]})
-            elif bus in ("pwm", "gpio"):
-                for d in state["devices"]:
-                    nets.append({"name": f"IO_{d['uid']}", "nodes": [f"ESP32.{d.get('pin') or pins.get('IN') or pins.get('PWM')}", f"{d['uid']}.IN"]})
-        return nets
+    # -- generated plan sections ---------------------------------------
+    def _measurements(self, rec: Any) -> dict[str, Any]:
+        from .recognize import SENSE_SAMPLES
+
+        out: dict[str, Any] = {}
+        for item in rec.modules:
+            spec = self.spec(item.module_id)
+            for sense in spec.get("senses", []):
+                value, unit = SENSE_SAMPLES.get(sense, ("—", ""))
+                key = sense
+                suffix = 2
+                while key in out:
+                    key = f"{sense}_{suffix}"
+                    suffix += 1
+                out[key] = {"value": value, "unit": unit, "module": item.module_id}
+        return out
+
+    def _oled(self, rec: Any) -> list[str]:
+        has_display = any(
+            "display" in (self.spec(item.module_id).get("actuates") or []) for item in rec.modules
+        )
+        if not has_display:
+            return []
+        lines: list[str] = []
+        labels = {
+            "temperature": "TEMP",
+            "humidity": "HUM",
+            "pressure": "PRESS",
+            "distance": "DIST",
+            "light": "LIGHT",
+            "soil_moisture": "SOIL",
+            "voltage": "VOLT",
+            "current": "CURR",
+            "dust": "PM2.5",
+            "color": "COLOR",
+            "accelerometer": "ACCEL",
+        }
+        for item in rec.modules:
+            spec = self.spec(item.module_id)
+            for sense in (spec.get("senses") or [])[:2]:
+                sample = self.measurements.get(sense)
+                if not sample:
+                    continue
+                label = labels.get(sense, sense.upper()[:5])
+                lines.append(f"{label} {sample['value']} {sample['unit']}".strip())
+            if lines:
+                break
+        if lines:
+            lines.append("JumperSmith V1")
+        return lines[:3]
+
+    def _init_steps(self, rec: Any) -> list[str]:
+        steps: list[str] = []
+        i2c_modules = [m for m in rec.modules if m.bus == "i2c"]
+        if i2c_modules:
+            addresses = []
+            for item in i2c_modules:
+                spec = self.spec(item.module_id)
+                addresses.append(str(spec.get("address", "")).split("/")[0].strip())
+            steps.append(f"i2c.scan() -> [{', '.join(addresses)}]")
+        for item in rec.modules:
+            spec = self.spec(item.module_id)
+            driver = spec.get("driver") or spec["id"]
+            protocol = spec.get("protocol", "")
+            steps.append(f"{driver}.init()  # {protocol}")
+        return steps
 
     # ------------------------------------------------------------------
     # runtime

@@ -12,16 +12,18 @@ JumperSmith is an AI-programmable breadboard. This skill operates the **virtual 
 1. **Signal-level only.** Never route motors, relays, servos, LED strips, or high current through the CH446Q crossbar. Power them directly.
 2. **Check the bus first.** I2C devices need unique addresses; SPI needs a CS; UART needs crossed TX/RX; 1-Wire needs a 4.7k pull-up.
 3. **Read the spec.** Before placing a module, call `get_module_spec` (or `python -m agent spec <id>`) and check voltage/address/wiring.
-4. **Prefer `ask` for whole circuits.** It picks a template, places modules, validates conflicts, and returns netlist/init/measurements/OLED.
+4. **Prefer `ask` for whole circuits.** It recognises modules from the catalog, auto-routes them (columns, 16 shared buses, CH446Q switch bitmap), validates electrical rules, and returns netlist/init/measurements/OLED.
 5. **Report warnings.** Always surface the `warnings` array to the user.
+6. **Never guess for the user.** If `ask`/`recognize` refuses (unsupported prompt, address conflict, bus capacity), report the refusal and suggestions instead of inventing a circuit.
 
 ## Recommended workflow
 
-1. `list_modules` / `list_templates` — see what is available.
-2. `get_module_spec` — confirm bus, address, voltage, datasheet.
-3. `ask` — natural language → plan.
-4. `get_state` or `measure` — inspect the result.
-5. `oled_write` — show a short status if useful.
+1. `list_modules` — see what is available.
+2. `recognize` — check what a prompt maps to (and its confidence) before committing.
+3. `get_module_spec` — confirm bus, address, voltage, datasheet.
+4. `ask` — recognition + auto-route + plan; `route` if you only need the switch bitmap.
+5. `get_state` or `measure` — inspect the result.
+6. `oled_write` — show a short status if useful.
 
 ## MCP tools
 
@@ -29,6 +31,8 @@ JumperSmith is an AI-programmable breadboard. This skill operates the **virtual 
 - `get_module_spec(module_id)`
 - `list_templates()`
 - `ask(prompt)`
+- `recognize(prompt)`
+- `route(prompt)`
 - `get_state()`
 - `set_power(on)`
 - `place_module(module_id, bus?, pin?)`
@@ -42,6 +46,8 @@ JumperSmith is an AI-programmable breadboard. This skill operates the **virtual 
 ```bash
 python -m agent list
 python -m agent spec aht20
+python -m agent recognize "土壤湿度低于 30% 时打开水泵"
+python -m agent route "RC522 读到卡后继电器吸合 2 秒"
 python -m agent ask "读取温湿度并显示到 OLED"
 python -m agent state
 python -m agent measure

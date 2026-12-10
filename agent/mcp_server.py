@@ -68,7 +68,27 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "ask",
-        "description": "Natural language -> module placement, bus routing, init sequence, simulated measurements, OLED content.",
+        "description": "Natural language -> recognised modules, physical auto-route (columns, buses, CH446Q switches), init sequence, measurements, OLED. Refuses clearly when the prompt is not supported.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"prompt": {"type": "string"}},
+            "required": ["prompt"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "recognize",
+        "description": "Only run intent recognition: which modules a prompt implies, confidence, warnings, or an explicit refusal with suggestions.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"prompt": {"type": "string"}},
+            "required": ["prompt"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "route",
+        "description": "Auto-route a prompt: component columns, bus assignment, CH446Q switch bitmap and electrical warnings.",
         "inputSchema": {
             "type": "object",
             "properties": {"prompt": {"type": "string"}},
@@ -155,6 +175,13 @@ def _dispatch(name: str, args: dict[str, Any]) -> Any:
         ]}
     if name == "ask":
         return {"plan": DEVICE.ask(str(args.get("prompt", ""))), "state": DEVICE.state()}
+    if name == "recognize":
+        from . import recognize as recognizer
+
+        return recognizer.recognize(str(args.get("prompt", ""))).to_dict()
+    if name == "route":
+        plan = DEVICE.ask(str(args.get("prompt", "")))
+        return {"route": plan.get("route"), "nets": plan.get("nets")}
     if name == "get_state":
         return {"state": DEVICE.state()}
     if name == "set_power":

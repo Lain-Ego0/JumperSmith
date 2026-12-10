@@ -72,6 +72,9 @@ def print_plan(plan: dict[str, Any]) -> None:
     print()
     print(f"JumperSmith · {plan.get('title','')}")
     print(f"prompt: {plan.get('prompt','')}")
+    recognition = plan.get("recognition") or {}
+    if recognition:
+        print(f"intent: {recognition.get('template') or 'custom'}  confidence {recognition.get('confidence', 0):.2f}")
     print("-" * 72)
     print("MODULES")
     for m in plan.get("modules", []):
@@ -86,6 +89,25 @@ def print_plan(plan: dict[str, Any]) -> None:
     print("\nNETS")
     for net in plan.get("nets", []):
         print(f"  {net['name']:<14} {' <-> '.join(net['nodes'])}")
+
+    route = plan.get("route") or {}
+    stats = route.get("stats") or {}
+    if stats:
+        placement = route.get("placement", {}).get("components", [])
+        print("\nROUTE")
+        columns = "  ".join(f"{c['ref']}={c['start']}-{c['end']}/{c['half']}" for c in placement)
+        print(f"  placement  {columns}")
+        buses_used = stats.get("buses_used", 0)
+        print(f"  buses      {buses_used} used, {stats.get('buses_free', 0)} free")
+        print(f"  switches   {stats.get('switches', 0)} closed (~{stats.get('path_ohm', [90, 130])[0]}Ω per 2-switch path)")
+        for net in route.get("nets", []):
+            if net.get("hardwired"):
+                continue
+            print(f"  bus {net['bus']:<3} {net['name']:<10} {' <-> '.join(net['nodes'])}")
+        for switch in route.get("switches", [])[:6]:
+            print(f"  SW CH{switch['chip']} Y{switch['y']} X{switch['bus']}  node {switch['node']}")
+        if len(route.get("switches", [])) > 6:
+            print(f"  ... {len(route['switches']) - 6} more switches")
     print("\nINIT")
     for step in plan.get("init", []):
         print(f"  - {step}")
@@ -217,6 +239,26 @@ def cmd_reset(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_recognize(args: argparse.Namespace) -> int:
+    from . import recognize
+
+    prompt = " ".join(args.prompt).strip()
+    result = recognize.recognize(prompt).to_dict()
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0 if result["supported"] else 3
+
+
+def cmd_route(args: argparse.Namespace) -> int:
+    prompt = " ".join(args.prompt).strip()
+    if args.url:
+        data = _request(_join(args.url, "/api/route"), "POST", {"prompt": prompt})
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+        return 0
+    plan = Device().ask(prompt)
+    print(json.dumps(plan.get("route"), ensure_ascii=False, indent=2))
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     from .server import run
     run(host=args.host, port=args.port)
@@ -252,6 +294,14 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("prompt", nargs="+")
     q.add_argument("--json", action="store_true")
     q.set_defaults(func=cmd_ask)
+
+    q = sub.add_parser("recognize", help="only run intent recognition (modules/confidence/refusal)")
+    q.add_argument("prompt", nargs="+")
+    q.set_defaults(func=cmd_recognize)
+
+    q = sub.add_parser("route", help="auto-route a prompt and print the switch bitmap")
+    q.add_argument("prompt", nargs="+")
+    q.set_defaults(func=cmd_route)
 
     q = sub.add_parser("state", help="dump device state")
     q.set_defaults(func=cmd_state)
