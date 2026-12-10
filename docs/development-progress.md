@@ -1,7 +1,7 @@
 # 开发进度 · JumperSmith V1
 
 **更新**：2026-12-10  
-**阶段**：概念 / WebUI 交互验证 / 模块库 / Agent 能力 / 目标 BOM  
+**阶段**：概念 / WebUI 交互验证 / 自动布线算法 / 意图识别 / 模块库 / Agent 能力 / 目标 BOM  
 **下一里程碑**：EVT 原型（3 台外观 + 2 颗 CH446Q 台架）
 
 ---
@@ -13,9 +13,11 @@
 | 产品定义 | ✅ 完成 | 定位、用户、JTBD、边界、价格带 |
 | 市场调研 | ✅ 完成 | Jumperless 拆解、竞品、市场规模、定价 |
 | 外观概念 | ✅ 概念 | 180×120×22mm、10° 楔形、Lab White + Signal Orange、30 段光带 |
-| WebUI 模拟 | ✅ 可用 | AI/手动/课程/故障/编码器/电源/测量 + 传感器/动效 |
-| 模块库 | ✅ v0.1 | 30+ 模块（I2C/SPI/UART/1-Wire/Analog/PWM）+ 规格书 |
-| Agent 能力 | ✅ 可用 | CLI / HTTP API / MCP / Skill；虚拟设备可操作 |
+| WebUI 模拟 | ✅ 可用 | AI/手动/课程/故障/编码器/电源/测量 + 传感器/动效；接本地引擎时真实布线 |
+| 自动布线算法 | ✅ v0.1 | 放置 / 16 总线分配 / CH446Q 位图 / 电气校验；36 测试 |
+| 意图识别 | ✅ v0.1 | 目录驱动（别名/能力/数量/输出补全），不支持时显式拒绝 |
+| 模块库 | ✅ v0.2 | 35 模块 + 别名/能力/引脚角色/电流/占位 |
+| Agent 能力 | ✅ 可用 | CLI / HTTP API / MCP（13 tools）/ Skill |
 | 国产化 BOM | ✅ v0.1 | 目标价 ¥186.49（10k），待供应商报价 |
 | 成本模型 | ✅ v0.1 | landed ¥322–354；fully loaded ¥434（10k） |
 | 硬件原理图 | ⏳ 未开始 | EVT 前完成 |
@@ -58,15 +60,27 @@
 
 ### 2.4 模块库与 Agent
 
-- `modules/catalog.json`：30+ 常用模块，含总线/地址/电压/协议/规格书/driver/坑。
-- `docs/modules.md`：按总线分组 + 地址冲突表。
-- `agent/`：虚拟设备、模板、CLI、HTTP API、MCP、Agent Skill。
+- `modules/catalog.json` v0.2：35 个模块，含总线/地址/电压/协议/规格书/driver/坑，外加 `aliases`/`senses`/`actuates`/`pin_roles`/`current_ma`/`supply_v`。
+- `modules/enrich_catalog.py`：人工整理的补全表，幂等生成机器可读字段。
+- `docs/modules.md`：按总线分组 + 能力列 + 引脚角色 + 地址冲突表。
+- `agent/`：识别、布线、虚拟设备、CLI、HTTP API、MCP、Agent Skill。
 - 一句命令：`python -m agent ask "读取 AHT20 温湿度并显示到 OLED"`。
-- MCP：`python -m agent mcp`，11 个 tools。
-- HTTP：`python -m agent serve --port 8125`。
+- MCP：`python -m agent mcp`，13 个 tools（新增 `recognize`、`route`）。
+- HTTP：`python -m agent serve --port 8125`，新增 `/api/recognize`、`/api/route`。
 - 校验：I2C 地址冲突、总线不匹配、未上电操作直接拒绝。
 
-### 2.5 BOM/成本
+### 2.5 自动布线与意图识别
+
+- `agent/board.py`：60 列 / 5V/3V3/GND 轨 / 8 GPIO / 4 测量节点 / 16 总线 / 10 颗 CH446Q 的板级模型。
+- `agent/router.py`：贪心放置 → 端点解析 → 电气校验 → 每 net 独占总线 → 开关位图（10×8×16）。
+- 失败码：`E_RAIL_SHORT`、`E_GROUND_SHORT`、`E_5V_ON_GPIO`、`E_NODE_CONFLICT`、`E_BUS_CAPACITY`、`E_PLACEMENT`、`E_UNKNOWN_TERMINAL`；不兜底。
+- `agent/recognize.py`：别名匹配 + 能力归并 + 长别名优先 + 数量 + 输出补全 + 置信度；识别不到时显式拒绝并给建议。
+- 行为变化：`python -m agent ask "读取 SHT30 温湿度"` 现在真的用 SHT30；不支持的输入返回 400/退出码 2，而不是 AHT20+OLED。
+- WebUI：本地跑 `agent serve` 时「生成并布线」走真实引擎（`ROUTED`），离线退回模板演示（`DEMO MODE`）。
+- 测试：`agent/tests/test_router.py`、`test_recognize.py`，共 36 个用例。
+- 说明文档：[自动布线与意图识别](routing.md)。
+
+### 2.6 BOM/成本
 
 - 26 项国产化 BOM；核心器件 CH446Q/ESP32-S3/OLED/电源/结构均可国产。
 - BOM ¥175.70 + 5% 损耗 ¥8.79 + 治具 ¥2 = COGS ¥186.49。
@@ -93,6 +107,8 @@
 - [ ] 供应商询价：CH446Q、ESP32-S3、PCB、注塑、组装（1k/5k/10k）。
 - [ ] 买 Jumperless V5 / SI-GRID 做拆解与实测。
 - [ ] 用 ESP32-S3 + 2×CH446Q 搭台架，测 Ron/带宽/电流/串扰/3.3V 控制。
+- [ ] 把 `plan["route"]["bitmap"]` 转成 SPI/74HC595 时序，先驱动 2 颗 CH446Q。
+- [ ] 用实测数据校准布线器的 90Ω/电流假设；补 rip-up / 总线共享。
 - [ ] 3 台外观原型（3D 打印/CNC），做教师/学生可用性测试。
 - [ ] 10 个课程 demo + 30 秒众筹视频脚本。
 - [ ] 定义 2×10 扩展排针 pinmap（I2C/SPI/UART/GPIO/5V/3V3）。
@@ -129,5 +145,6 @@
 
 | 日期 | 变更 |
 |---|---|
+| 2026-12-10 | 实现自动布线算法（放置/16 总线/位图/电气校验）与意图识别；模块库升 v0.2；Agent 新增 recognize/route；WebUI 接入真实引擎；36 个测试 |
 | 2026-12-10 | 初始化仓库；导入产品资料；完成 WebUI v0.1；国产化 BOM v0.1；成本模型 v0.1 |
 | 2026-12-09 | 完成 Jumperless 拆解、市场调研、产品定位 V1 |

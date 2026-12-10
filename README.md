@@ -5,7 +5,7 @@
 
 ![JumperSmith logo](docs/assets/v1-logo-concept.png)
 
-**状态**：V1 概念 / WebUI 交互模拟 / 30+ 模块库 / Agent CLI+MCP / BOM 目标价 v0.1  
+**状态**：V1 概念 / WebUI 交互模拟 / 自动布线算法 / 意图识别 / 35 模块库 / Agent CLI+MCP / BOM 目标价 v0.1  
 **当前版本**：2026-12-10  
 **产品资料**：[项目设计总结 PDF](product/JumperSmith_项目设计总结_V1.pdf) · [DOCX](product/JumperSmith_项目设计总结_V1.docx)  
 **WebUI 试玩**：`webui/index.html`（无需构建，直接打开或用本地服务器）
@@ -109,15 +109,21 @@ py -3 scripts/serve.py
 python -m agent ask "读取 AHT20 温湿度并显示到 OLED"
 ```
 
-输出：模块、总线、netlist、初始化序列、模拟读数、OLED 内容、接线 warnings。  
+输出：识别结果、模块、总线、netlist、**列位置与 CH446Q 开关位图**、初始化序列、模拟读数、OLED 内容、warnings。  
 支持 CLI / HTTP API / MCP；详见 [Agent 指南](docs/agent-guide.md) 和 [agent/README.md](agent/README.md)。
 
 ```bash
+python -m agent recognize "土壤湿度低于 30% 时打开水泵"   # 只识别
+python -m agent route "RC522 读到卡后继电器吸合 2 秒"    # 只布线
 python -m agent list
 python -m agent spec aht20
 python -m agent serve --port 8125
 python -m agent mcp
 ```
+
+> 看不懂的需求会明确拒绝并给出示例，不再兜底成无关电路。算法说明见 [自动布线与意图识别](docs/routing.md)。
+
+> **WebUI 真实布线**：先运行 `python -m agent serve --port 8125`，再打开 WebUI，「生成并布线」会调用本地引擎，状态栏显示 `ROUTED`；没启动服务时是模板演示（`DEMO MODE`）。
 
 ---
 
@@ -143,14 +149,17 @@ JumperSmith/
 │  ├─ product-positioning-v1.md
 │  ├─ market-research.md
 │  └─ assets/
-├─ modules/                 # 30+ 常用传感器/驱动/显示模块契约
-│  ├─ catalog.json          # 总线/地址/电压/协议/规格书
+├─ modules/                 # 35 个常用传感器/驱动/显示模块契约
+│  ├─ catalog.json          # 总线/地址/电压/协议/规格书 + 能力/引脚角色
+│  ├─ enrich_catalog.py     # 补全机器可读字段
 │  └─ build_docs.py
-├─ agent/                   # Agent 能力：CLI / HTTP API / MCP
+├─ agent/                   # Agent 能力：识别 / 布线 / CLI / HTTP / MCP
+│  ├─ recognize.py          # 一句话 → 元件/连接（或明确拒绝）
+│  ├─ board.py              # 60 列 / 16 总线 / 10×CH446Q 板级模型
+│  ├─ router.py             # 放置 + 总线分配 + 开关位图
 │  ├─ device.py             # 虚拟设备状态机
-│  ├─ templates.py          # 意图 → 电路模板
 │  ├─ server.py             # HTTP API
-│  ├─ mcp_server.py         # MCP stdio
+│  ├─ mcp_server.py         # MCP stdio（13 tools）
 │  ├─ cli.py
 │  └─ skills/jumpersmith/SKILL.md
 ├─ bom/                     # 国产化 BOM + 成本单
@@ -171,7 +180,9 @@ JumperSmith/
 | 产品定义 / 定位 | ✅ V1 定义完成 |
 | 外观概念 | ✅ 概念图 + 方向（可换顶盖/30 段光带/10° 楔形） |
 | WebUI 模拟 | ✅ AI/手动/课程/故障/编码器/电源 + 传感器/动效 |
-| 模块库 | ✅ 30+ 模块（I2C/SPI/UART/1-Wire/Analog/PWM） |
+| 自动布线算法 | ✅ 放置 / 16 总线分配 / CH446Q 位图 / 电气校验（36 测试） |
+| 意图识别 | ✅ 目录驱动，显式拒绝不支持的需求 |
+| 模块库 | ✅ 35 模块（含别名/能力/引脚角色/电流） |
 | Agent 能力 | ✅ CLI / HTTP / MCP / Skill |
 | 国产化 BOM | ✅ 目标价 v0.1（待供应商报价） |
 | 硬件原理图/PCB | ⏳ 未开始（EVT 前） |
@@ -191,6 +202,7 @@ JumperSmith/
 - [WebUI 指南](docs/webui-guide.md) — 模拟器操作与真机映射
 - [模块库](docs/modules.md) — 30+ 传感器/驱动/显示模块的协议/地址/规格书
 - [Agent 指南](docs/agent-guide.md) — CLI / HTTP / MCP / 一句命令
+- [自动布线与意图识别](docs/routing.md) — 板级模型、布线算法、失败码、识别规则
 - [命名与合规](docs/naming-and-compliance.md) — JumperSmith 命名、Jumperless 关系、许可证
 - [参考来源](docs/references.md) — Jumperless/CH446Q/ESP32-S3 等
 - [产品定位原始文档](docs/product-positioning-v1.md)
