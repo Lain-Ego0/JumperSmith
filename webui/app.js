@@ -74,9 +74,14 @@
     measuredNode: null,
     sensor: [],
     progress: 0,
+    online: false,
   };
 
   let componentSeq = 1;
+
+  // Local agent (python -m agent serve). When reachable, "生成并布线" runs the
+  // real recognizer + router instead of replaying a demo template.
+  const AGENT_API = 'http://127.0.0.1:8125';
 
   /* ------------------------------------------------------------------ */
   /* boot                                                               */
@@ -92,6 +97,21 @@
     log('JumperSmith V1 模拟器已就绪。', 'ok');
     setOled('AI ROUTE', 'READY', '点击右侧开始', 'V1 DEMO');
     applyDemoFromQuery();
+    probeAgent();
+  }
+
+  async function probeAgent() {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 800);
+    try {
+      const res = await fetch(`${AGENT_API}/api/health`, { signal: controller.signal });
+      state.online = res.ok;
+    } catch (error) {
+      state.online = false;
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!state.busy && !state.faultIndex) setStatus(state.online ? 'REAL ROUTER' : 'DEMO MODE');
   }
 
   function applyDemoFromQuery() {
@@ -313,10 +333,10 @@
     if (!state.nets.length || state.busy) return;
     const total = state.nets.length;
     state.nets.forEach((net, i) => {
-      const col = net.nodes[0];
+      const col = net.nodes[net.nodes.length - 1] || net.nodes[0];
       const tag = document.createElement('span');
       tag.className = 'net-tag';
-      tag.textContent = net.name;
+      tag.textContent = net.name.replace(/^IO_U\d+_/, '');
       tag.style.left = `${((col - 0.5) / 30) * 100}%`;
       tag.style.top = `calc(50% + ${(i - (total - 1) / 2) * 15}px)`;
       tag.style.setProperty('--tag-color', net.color);
@@ -416,12 +436,13 @@
       els.partsList.innerHTML = '<div class="part-row" style="color:var(--muted);display:block">还没有元件。</div>';
       return;
     }
-    els.partsList.innerHTML = state.components.map((part) => (
-      `<div class="part-row" data-part-row="${part.id}">
-        <div><strong>${escapeHtml(part.label || COMPONENT_DEFS[part.type].name)}</strong><div class="meta">${escapeHtml(COMPONENT_DEFS[part.type].name)} · ${escapeHtml(COMPONENT_DEFS[part.type].protocol || '—')} · col ${part.col}${part.value ? ' · ' + escapeHtml(part.value) : ''}</div></div>
+    els.partsList.innerHTML = state.components.map((part) => {
+      const def = ensureComponentDef(part.type, part.label);
+      return `<div class="part-row" data-part-row="${part.id}">
+        <div><strong>${escapeHtml(part.label || def.name)}</strong><div class="meta">${escapeHtml(def.name)} · ${escapeHtml(def.protocol || '—')} · col ${part.col}${part.value ? ' · ' + escapeHtml(part.value) : ''}</div></div>
         <button type="button" data-remove-part="${part.id}" aria-label="删除">删除</button>
-      </div>`
-    )).join('');
+      </div>`;
+    }).join('');
   }
 
   function measurementFor(net) {
@@ -461,6 +482,158 @@
     return 'blink';
   }
 
+  /* ------------------------------------------------------------------ */
+  /* real router (local agent)                                          */
+  /* ------------------------------------------------------------------ */
+  const NODE_COLORS = ['#26B5A8', '#4A90D9', '#E8B848', '#8E6BD6', '#5FAF6A', '#E86A33', '#D9534F'];
+
+  function ensureComponentDef(moduleId, moduleName) {
+    if (!COMPONENT_DEFS[moduleId]) {
+      COMPONENT_DEFS[moduleId] = {
+        name: moduleName || moduleId,
+        pins: 4,
+        icon: 'MOD',
+        color: '#8E6BD6',
+        protocol: '—',
+        desc: '模块',
+      };
+    }
+    return COMPONENT_DEFS[moduleId];
+  }
+
+  function nodeToColumn(node) {
+    const column = /^C(\d+)$/.exec(node);
+    if (column) {
+      const n = Number(column[1]);
+      return n > 30 ? n - 30 : n;
+    }
+    if (node === 'GND') return 30;
+    return 1;
+  }
+
+  function shortLabel(name) {
+    const parts = String(name || '').split(/\s+/);
+    const first = parts.find((p) => p.length > 1 && !/^[\d.]+V$/i.test(p)) || parts[0] || name;
+    return String(first).slice(0, 12);
+  }
+
+  function netId(name) {
+    return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  }
+
+  async function runAIRemote(prompt) {
+    state.busy = true;
+    els.btnRunAI.disabled = true;
+    setStatus('ROUTING', 'is-busy');
+    els.device.classList.add('is-busy');
+    clearCircuit();
+    state.busy = true;
+    setProgress(8);
+    log(`提交给本地布线引擎：${prompt}`);
+    setOled('AI PARSE', 'LOCAL AGENT', '…', 'BUSY');
+    renderAll();
+
+    let plan;
+    try {
+      const res = await fetch(`${AGENT_API}/api/ask`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showRefusal(data.error || '引擎拒绝了这个需求');
+        return true;
+      }
+      plan = data.plan;
+    } catch (error) {
+      state.online = false;
+      state.busy = false;
+      els.btnRunAI.disabled = false;
+      els.device.classList.remove('is-busy');
+      log('本地 agent 连接中断，切回演示模式。', 'err');
+      setStatus('DEMO MODE');
+      return false;
+    }
+    await renderRemotePlan(plan);
+    return true;
+  }
+
+  function showRefusal(message) {
+    state.busy = false;
+    els.btnRunAI.disabled = false;
+    els.device.classList.remove('is-busy');
+    setProgress(0);
+    setStatus('UNSUPPORTED', 'is-error');
+    setOled('CANNOT ROUTE', 'NO MATCH', 'TRY AN EXAMPLE', 'REJECTED');
+    log(`拒绝：${message}`, 'err');
+    toast(String(message).split('。')[0], 'err');
+    renderAll();
+  }
+
+  async function renderRemotePlan(plan) {
+    const route = plan.route || {};
+    const placement = (route.placement && route.placement.components) || [];
+    const moduleById = {};
+    (plan.modules || []).forEach((m) => { moduleById[m.uid] = m; });
+
+    placement.forEach((c) => {
+      const meta = moduleById[c.ref] || {};
+      ensureComponentDef(c.module, meta.name);
+      state.components.push({ type: c.module, col: c.start, label: shortLabel(meta.name || c.module), value: '', id: `c${componentSeq++}` });
+    });
+
+    const nets = (route.nets || []).map((net, index) => ({
+      id: netId(net.name),
+      name: net.name,
+      color: net.name.includes('GND')
+        ? NET_COLORS.ground
+        : net.name.includes('5V')
+          ? NET_COLORS.power
+          : NODE_COLORS[index % NODE_COLORS.length],
+      nodes: Array.from(new Set(net.nodes.map(nodeToColumn))),
+      voltage: net.name.includes('5V') ? 5.0 : net.name.includes('GND') ? 0.0 : 3.3,
+      current: 0,
+      hardwired: Boolean(net.hardwired),
+    }));
+
+    const measurements = {};
+    nets.forEach((net) => { measurements[net.id] = { voltage: net.voltage, current: net.current }; });
+
+    state.nets = nets;
+    state.measurements = measurements;
+    state.sensor = Object.entries(plan.measurements || {}).map(([key, value]) => ({
+      label: key.toUpperCase(),
+      value: String(value.value),
+      unit: value.unit || '',
+    }));
+
+    for (let i = 0; i < nets.length; i += 1) {
+      renderComponents();
+      renderNets();
+      renderLightGuide();
+      setProgress(20 + ((i + 1) / Math.max(nets.length, 1)) * 60);
+      await sleep(120);
+    }
+
+    const stats = route.stats || {};
+    const confidence = (plan.recognition && plan.recognition.confidence) || 0;
+    log(`识别完成：置信度 ${confidence}，${(plan.modules || []).length} 个模块`, 'ok');
+    log(`布线完成：${stats.signal_nets || 0} 条信号 net，${stats.switches || 0} 个 CH446Q 开关`, 'ok');
+    (plan.warnings || []).slice(0, 3).forEach((warning) => log(warning, 'err'));
+
+    setProgress(100);
+    const oled = plan.oled || [];
+    setOled(oled[0] || 'ROUTED', oled[1] || `${stats.switches || 0} SWITCHES`, oled[2] || '', 'ROUTED');
+    state.busy = false;
+    els.btnRunAI.disabled = false;
+    els.device.classList.remove('is-busy');
+    setStatus('ROUTED');
+    renderAll();
+    toast('已用本地引擎完成真实布线。', 'ok');
+    setTimeout(() => { if (!state.busy) setProgress(0); }, 1200);
+  }
+
   async function runAI() {
     if (state.busy) return;
     if (!state.power) {
@@ -473,6 +646,7 @@
       els.prompt.focus();
       return;
     }
+    if (state.online && (await runAIRemote(prompt))) return;
     const circuit = CIRCUITS[detectCircuit(prompt)];
     state.busy = true;
     els.btnRunAI.disabled = true;
