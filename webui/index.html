@@ -85,6 +85,8 @@
             <div class="device-badge">JS-01 / 60 ROWS</div>
           </div>
 
+          <div class="route-progress" aria-hidden="true"><span id="routeBar"></span></div>
+
           <div class="device-footer">
             <div class="legend">
               <span><i class="dot dot-5v"></i>5V</span>
@@ -99,7 +101,7 @@
         <div class="under-device">
           <div class="stat-card"><span>NETS</span><strong id="statNets">0</strong><small>当前连接</small></div>
           <div class="stat-card"><span>PARTS</span><strong id="statParts">0</strong><small>已放置元件</small></div>
-          <div class="stat-card"><span>5V RAIL</span><strong id="statVoltage">5.00 V</strong><small>电源轨</small></div>
+          <div class="stat-card"><span>POWER RAIL</span><strong id="statVoltage">5.00 V</strong><small>电源轨</small></div>
           <div class="stat-card"><span>CURRENT</span><strong id="statCurrent">0 mA</strong><small>总电流</small></div>
         </div>
       </section>
@@ -181,6 +183,7 @@
             <h3>MEASUREMENTS</h3>
             <span id="measureStatus">等待布线</span>
           </div>
+          <div class="sensor-readout" id="sensorReadout"></div>
           <table class="measure-table">
             <thead><tr><th>NET</th><th>NODES</th><th>V</th><th>mA</th></tr></thead>
             <tbody id="measureBody">

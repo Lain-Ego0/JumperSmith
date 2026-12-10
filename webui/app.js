@@ -49,6 +49,8 @@
     footerMode: $('#footerMode'),
     toast: $('#toast'),
     deviceHint: $('#deviceHint'),
+    routeBar: $('#routeBar'),
+    sensorReadout: $('#sensorReadout'),
   };
 
   const state = {
@@ -70,6 +72,8 @@
     oledText: null,
     log: [],
     measuredNode: null,
+    sensor: [],
+    progress: 0,
   };
 
   let componentSeq = 1;
@@ -102,6 +106,15 @@
       buttonLed: '按键按下时点亮一颗 LED',
       breathing: '让 LED 像呼吸一样渐变亮灭',
       tempAlarm: '温度过高时蜂鸣器报警，同时亮红灯',
+      weatherOled: '读取 AHT20 温湿度并显示到 OLED',
+      distanceAlarm: 'VL53L0X 检测到距离小于 20cm 时蜂鸣器报警并亮 LED',
+      motionAlarm: 'MPU6050 检测到摇晃时蜂鸣器报警',
+      colorOled: 'TCS34725 读取颜色并显示 RGB 到 OLED',
+      rfidRelay: 'RC522 读到白名单卡后继电器吸合 2 秒',
+      gpsOled: 'NEO-6M 读取 NMEA 并显示经纬度到 OLED',
+      ds18b20Oled: 'DS18B20 读取温度并显示到 OLED',
+      servoSweep: 'PCA9685 驱动 SG90 舵机来回扫动',
+      ledNightlight: 'LDR 检测到天黑后 WS2812B 灯带亮起',
     };
     els.prompt.value = prompts[demo] || CIRCUITS[demo].title;
     const fault = Number(params.get('fault') || 0);
@@ -138,6 +151,7 @@
         const seg = document.createElement('span');
         seg.className = 'light-seg';
         seg.dataset.col = String(side === 0 ? i + 1 : i + 16);
+        seg.style.setProperty('--i', String(i));
         el.appendChild(seg);
       }
     });
@@ -154,6 +168,7 @@
       `<button class="tray-btn" type="button" data-part="${type}">
         <span class="part-icon" style="color:${def.color}">${def.icon}</span>
         <span class="part-name">${escapeHtml(def.name)}</span>
+        <span class="part-proto">${escapeHtml(def.protocol || '—')}</span>
         <span class="part-pins">${def.pins} PIN</span>
       </button>`
     )).join('');
@@ -175,6 +190,14 @@
   function setStatus(text, kind = '') {
     els.statusPill.textContent = text;
     els.statusPill.className = `status-pill ${kind}`.trim();
+  }
+
+  function setProgress(pct) {
+    state.progress = clamp(Number(pct) || 0, 0, 100);
+    if (!els.routeBar) return;
+    els.routeBar.style.width = `${state.progress}%`;
+    const wrap = els.routeBar.parentElement;
+    if (wrap) wrap.classList.toggle('is-active', state.progress > 0 && state.progress < 100);
   }
 
   function setOled(line1, line2, line3, foot) {
@@ -216,6 +239,7 @@
     renderLightGuide();
     renderNetLabels();
     renderMeasurements();
+    renderSensor();
     renderStats();
     renderOled();
     renderPartsList();
@@ -236,6 +260,7 @@
       return `<div class="component${selected}" data-part-id="${part.id}"${fault} style="left:${left}%;width:${width}%;top:8px">
         <span class="c-icon" style="color:${def.color}">${def.icon}</span>
         <span class="c-label">${escapeHtml(part.label || def.name)}</span>
+        <span class="c-proto">${escapeHtml(def.protocol || '—')}</span>
         <span class="c-value">${escapeHtml(part.value || def.desc)}</span>
         <span class="c-pins">${Array.from({ length: pins }, () => '<i class="c-pin"></i>').join('')}</span>
       </div>`;
@@ -317,8 +342,19 @@
     els.measureStatus.textContent = state.faultIndex ? FAULTS[state.faultIndex].label : '测量完成';
   }
 
+  function renderSensor() {
+    if (!els.sensorReadout) return;
+    if (!state.sensor.length) {
+      els.sensorReadout.innerHTML = '<span class="sensor-empty">还没有传感器读数。运行 AI 或载入课程。</span>';
+      return;
+    }
+    els.sensorReadout.innerHTML = state.sensor.map((s) => (
+      `<div class="sensor-item"><span>${escapeHtml(s.label)}</span><strong>${escapeHtml(s.value)}</strong><small>${escapeHtml(s.unit || '')}</small></div>`
+    )).join('');
+  }
+
   function renderStats() {
-    const five = state.nets.find((n) => n.id === '5v' || n.name === '5V');
+    const five = state.nets.find((n) => ['5v', 'p3v3', '3v3'].includes(n.id) || ['5V', '3V3'].includes(n.name));
     const m = five ? measurementFor(five) : null;
     const totalCurrent = state.nets.reduce((sum, n) => {
       if (n.name === 'GND' || n.name === '5V') return sum;
@@ -382,7 +418,7 @@
     }
     els.partsList.innerHTML = state.components.map((part) => (
       `<div class="part-row" data-part-row="${part.id}">
-        <div><strong>${escapeHtml(part.label || COMPONENT_DEFS[part.type].name)}</strong><div class="meta">${escapeHtml(COMPONENT_DEFS[part.type].name)} · col ${part.col}${part.value ? ' · ' + escapeHtml(part.value) : ''}</div></div>
+        <div><strong>${escapeHtml(part.label || COMPONENT_DEFS[part.type].name)}</strong><div class="meta">${escapeHtml(COMPONENT_DEFS[part.type].name)} · ${escapeHtml(COMPONENT_DEFS[part.type].protocol || '—')} · col ${part.col}${part.value ? ' · ' + escapeHtml(part.value) : ''}</div></div>
         <button type="button" data-remove-part="${part.id}" aria-label="删除">删除</button>
       </div>`
     )).join('');
@@ -409,10 +445,19 @@
   /* ------------------------------------------------------------------ */
   function detectCircuit(prompt) {
     const p = String(prompt || '').toLowerCase();
-    if (/夜灯|天黑|光敏|ldr|light|dark/.test(p)) return 'nightLight';
+    if (/rfid|rc522|刷卡|门禁|nfc/.test(p)) return 'rfidRelay';
+    if (/温湿度|aht20|sht30|天气|humid/.test(p)) return 'weatherOled';
+    if (/距离|测距|vl53|tof|避障/.test(p)) return 'distanceAlarm';
+    if (/姿态|摇晃|加速度|mpu6050|imu|倾斜/.test(p)) return 'motionAlarm';
+    if (/颜色|rgb|tcs34725|color|色彩/.test(p)) return 'colorOled';
+    if (/gps|定位|neo6m|nmea|经纬度/.test(p)) return 'gpsOled';
+    if (/ds18b20|防水|水温|1wire|单总线/.test(p)) return 'ds18b20Oled';
+    if (/舵机|servo|sg90|pca9685|扫动/.test(p)) return 'servoSweep';
+    if (/灯带|ws2812/.test(p)) return 'ledNightlight';
+    if (/夜灯|天黑|光敏|ldr/.test(p)) return 'nightLight';
     if (/按键|按钮|button|switch/.test(p)) return 'buttonLed';
-    if (/呼吸|渐变|pwm|breath/.test(p)) return 'breathing';
-    if (/温度|报警|蜂鸣|thermo|temp|buzzer/.test(p)) return 'tempAlarm';
+    if (/呼吸|渐变|breath/.test(p)) return 'breathing';
+    if (/温度过高|报警|蜂鸣|thermo|temp|buzzer/.test(p)) return 'tempAlarm';
     return 'blink';
   }
 
@@ -434,25 +479,31 @@
     setStatus('ROUTING', 'is-busy');
     els.device.classList.add('is-busy');
     clearCircuit();
+    setProgress(6);
     log(`解析需求：${prompt}`);
     setOled('AI PARSE', 'INTENT', '…', 'BUSY');
     await sleep(320);
     log(`匹配模板：${circuit.title}`, 'ok');
+    setProgress(20);
     setOled('NETLIST', `${circuit.nets.length} NETS`, 'GENERATING…', 'BUSY');
     await sleep(380);
 
-    for (const comp of circuit.components) {
+    for (let i = 0; i < circuit.components.length; i += 1) {
+      const comp = circuit.components[i];
       state.components.push({ ...comp, id: `c${componentSeq++}` });
       renderComponents();
+      setProgress(22 + ((i + 1) / circuit.components.length) * 12);
       log(`放置 ${COMPONENT_DEFS[comp.type].name} @ col ${comp.col}`);
       await sleep(90);
     }
 
     setOled('CH446Q', '10 CHIPS', 'CLOSING SWITCHES…', 'BUSY');
-    for (const net of circuit.nets) {
+    for (let i = 0; i < circuit.nets.length; i += 1) {
+      const net = circuit.nets[i];
       state.nets.push({ ...net, nodes: [...net.nodes] });
       renderNets();
       renderLightGuide();
+      setProgress(36 + ((i + 1) / circuit.nets.length) * 44);
       log(`闭合 ${net.name}：node ${net.nodes.join(', ')}`, 'ok');
       await sleep(140);
     }
@@ -460,9 +511,15 @@
     circuit.nets.forEach((net) => {
       state.measurements[net.id] = { voltage: net.voltage, current: net.current };
     });
+    state.sensor = circuit.sensor ? circuit.sensor.map((s) => ({ ...s })) : [];
+    setProgress(86);
     applyFault();
     renderAll();
+    setProgress(100);
     log('测量完成：电压 / 电流 / 连通性已回读。', 'ok');
+    if (state.sensor.length) {
+      log(`传感器：${state.sensor.map((s) => `${s.label}=${s.value}${s.unit || ''}`).join(' / ')}`, 'ok');
+    }
     if (state.faultIndex) {
       const fault = FAULTS[state.faultIndex];
       log(fault.message, 'err');
@@ -483,17 +540,22 @@
     els.btnRunAI.disabled = false;
     renderAll();
     if (!state.faultIndex) setStatus('AI READY');
+    setTimeout(() => {
+      if (!state.busy) setProgress(0);
+    }, 1200);
   }
 
   function clearCircuit() {
     state.components = [];
     state.nets = [];
     state.measurements = {};
+    state.sensor = [];
     state.selectedPartId = null;
     state.selectedColumn = null;
     state.measuredNode = null;
     state.focusNet = 0;
     state.oledText = null;
+    setProgress(0);
     renderAll();
   }
 
@@ -944,6 +1006,8 @@
     state.components = [];
     state.nets = [];
     state.measurements = {};
+    state.sensor = [];
+    state.progress = 0;
     state.faultIndex = 0;
     state.busy = false;
     state.focusNet = 0;
