@@ -14,6 +14,12 @@
 
   const AGENT_API = 'http://127.0.0.1:8125';
   const NODE_COLORS = ['#1FA99A', '#3F84D1', '#E2A93B', '#8262CE', '#4FA362', '#E86A33', '#D94F4B'];
+  const MANUAL_HINTS = {
+    place: '选一个元件，再点击上排（C1–30）或下排（C31–60）放置。',
+    connect: '依次点两个引脚、孔位或电源轨。连接列表会标明 MOS、Mesh 或跳线。',
+    measure: '点击任意排，探针回读该排所属 CH446Q 芯片、电压与等效内阻。',
+    disconnect: '点击任意排，将其从所属 net 中断开。',
+  };
   const { RAILS, POWER_OPTIONS, isRail } = window.MeshTopology;
   const endpointLabel = (node) => typeof node === 'number' ? `C${node}` : node;
   const pinNamesFor = (part, def) => part.pinNames || def.pinNames || Array.from({ length: def.pins }, (_, index) => `脚 ${index + 1}`);
@@ -25,6 +31,7 @@
     board: $('#board'),
     holeLayer: $('#holeLayer'),
     componentLayer: $('#componentLayer'),
+    placementLayer: $('#placementLayer'),
     ledUpper: $('#ledUpper'),
     ledLower: $('#ledLower'),
     railTop: $('#railTop'),
@@ -85,6 +92,7 @@
     inspectorTab: 'mesh',
     interaction: 'place',
     pendingComponent: null,
+    placementTarget: null,
     selectedPartId: null,
     selectedRow: null,
     connectFirstNode: null,
@@ -247,6 +255,7 @@
   function createHalfGrid(half, offset) {
     const halfEl = document.createElement('div');
     halfEl.className = 'half';
+    halfEl.dataset.half = half;
     for (let pinRow = 1; pinRow <= 5; pinRow += 1) {
       for (let col = 1; col <= 30; col += 1) {
         const node = offset + col;
@@ -362,6 +371,13 @@
     renderPowerChrome();
     renderComponents();
     renderBoardAndLeds();
+    const placementPart = activePlacementPart();
+    $$('.tray-btn', els.componentTray).forEach((button) => {
+      const selected = button.dataset.part === placementPart;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    renderPlacementPreview();
     renderNetlist();
     renderMeshSvg();
     renderTelemetry();
@@ -434,24 +450,39 @@
   }
 
   function renderComponents() {
-    els.componentLayer.innerHTML = state.components.map((part) => {
-      const def = ensureComponentDef(part.type, part.label);
-      const half = part.half === 'lower' ? 'lower' : 'upper';
-      const left = clamp(((part.col - 1) / 30) * 100, 0, 84);
-      const selected = state.selectedPartId === part.id ? ' is-selected' : '';
-      const isHigh = (def.currentMa || 0) > 15;
-      const maBadge = def.currentMa > 0 && part.forwardVoltage == null
-        ? `<span class="c-ma${isHigh ? ' is-high' : ''}">${def.currentMa}mA</span>` : '';
-      const start = part.col + (half === 'lower' ? 30 : 0);
-      const end = start + pinNamesFor(part, def).length - 1;
-      return `<div class="component half-${half}${selected}" data-part-id="${part.id}" style="left:${left}%;--comp-color:${def.color}">
-        <div class="c-main">
-          <span class="c-label">${escapeHtml(part.label || def.name)}</span>
-          <span class="c-sub">${state.mode === 'manual' ? `C${start}–C${end}` : escapeHtml(part.value || def.protocol || '')}</span>
-        </div>
-        ${maBadge}
-      </div>`;
-    }).join('');
+    els.componentLayer.innerHTML = state.components.map((part) => componentCard(part)).join('');
+  }
+
+  function componentCard(part, preview = null) {
+    const def = ensureComponentDef(part.type, part.label);
+    const half = part.half === 'lower' ? 'lower' : 'upper';
+    const span = pinNamesFor(part, def).length;
+    const visibleSpan = Math.min(span, 31 - part.col);
+    const center = (part.col - 1 + visibleSpan / 2) / 30;
+    const start = part.col + (half === 'lower' ? 30 : 0);
+    const label = part.label || def.name;
+    const classes = ['component', `half-${half}`];
+    let detail = state.mode === 'manual' ? `C${start}–C${start + span - 1}` : part.value || def.protocol || '';
+    let badge = '';
+    if (preview) {
+      classes.push('is-preview');
+      if (preview.blocked) classes.push('is-blocked');
+      detail = preview.range;
+      badge = `<span class="c-placement-status">${preview.label}</span>`;
+    } else {
+      if (state.selectedPartId === part.id) classes.push('is-selected');
+      if (def.currentMa > 0 && part.forwardVoltage == null) {
+        badge = `<span class="c-ma${def.currentMa > 15 ? ' is-high' : ''}">${def.currentMa}mA</span>`;
+      }
+    }
+    const attributes = preview ? '' : `data-part-id="${part.id}" title="${escapeHtml(`${label} · ${detail}`)}"`;
+    return `<div class="${classes.join(' ')}" ${attributes} style="--component-center:${center};--component-span:${visibleSpan}">
+      <div class="c-main">
+        <span class="c-label">${escapeHtml(label)}</span>
+        <span class="c-sub">${escapeHtml(detail)}</span>
+      </div>
+      ${badge}
+    </div>`;
   }
 
   function renderBoardAndLeds() {
@@ -1011,6 +1042,63 @@
     probeRow(row);
   }
 
+  function activePlacementPart() {
+    return !state.busy && state.mode === 'manual' && state.interaction === 'place' ? state.pendingComponent : null;
+  }
+
+  function placementBlock(col, half, span) {
+    if (col + span - 1 > 30) return '越界';
+    const overlap = state.components.some((part) => {
+      if ((part.half || 'upper') !== half) return false;
+      const partSpan = pinNamesFor(part, COMPONENT_DEFS[part.type]).length;
+      return col < part.col + partSpan && col + span > part.col;
+    });
+    return overlap ? '已占用' : '';
+  }
+
+  function placementAtPointer(event) {
+    const half = event.target.closest('.half');
+    if (!half) return null;
+    const { left, width } = half.getBoundingClientRect();
+    const gap = parseFloat(getComputedStyle(half).columnGap);
+    const col = clamp(1 + Math.floor((event.clientX - left + gap / 2) / ((width + gap) / 30)), 1, 30);
+    return { col, half: half.dataset.half };
+  }
+
+  function setPlacementTarget(target) {
+    const previous = state.placementTarget;
+    if (target?.col === previous?.col && target?.half === previous?.half) return;
+    state.placementTarget = target;
+    renderPlacementPreview();
+  }
+
+  function renderPlacementPreview() {
+    const type = activePlacementPart();
+    const target = type ? state.placementTarget : null;
+    $('.half[data-placement]', els.holeLayer)?.removeAttribute('data-placement');
+    els.board.classList.toggle('is-placing', Boolean(type));
+    els.placementLayer.hidden = !target;
+    if (!target) {
+      els.board.classList.remove('is-placement-blocked');
+      if (type) els.manualHint.textContent = `已选 ${COMPONENT_DEFS[type].name}。移到板上预览，点击或按 Enter 放置，Esc 取消。`;
+      return;
+    }
+
+    const def = COMPONENT_DEFS[type];
+    const { col, half } = target;
+    const blocked = placementBlock(col, half, def.pins);
+    const start = col + (half === 'lower' ? 30 : 0);
+    const range = blocked === '越界' ? `从 C${start} 起 · ${def.pins} 脚` : `C${start}–C${start + def.pins - 1}`;
+    const label = blocked || '可放置';
+    const targetHalf = $(`.half[data-half="${half}"]`, els.holeLayer);
+    targetHalf.style.setProperty('--placement-start', col - 1);
+    targetHalf.style.setProperty('--placement-span', Math.min(def.pins, 31 - col));
+    targetHalf.dataset.placement = blocked ? 'blocked' : 'valid';
+    els.board.classList.toggle('is-placement-blocked', Boolean(blocked));
+    els.placementLayer.innerHTML = componentCard({ type, col, half }, { blocked, label, range });
+    els.manualHint.textContent = `${def.name} · ${range} · ${label}`;
+  }
+
   function placeManualComponent(col, half) {
     const type = state.pendingComponent;
     if (!type) {
@@ -1018,14 +1106,11 @@
       return;
     }
     const def = COMPONENT_DEFS[type];
-    const span = def.pins || 2;
-    const overlap = state.components.some((p) => {
-      if ((p.half || 'upper') !== half) return false;
-      const pSpan = pinNamesFor(p, COMPONENT_DEFS[p.type]).length;
-      return col < p.col + pSpan && col + span > p.col;
-    });
-    if (overlap || col + span - 1 > 30) {
-      toast('空间不足或与同半区已有元件重叠。', 'err');
+    const span = def.pins;
+    const blocked = placementBlock(col, half, span);
+    if (blocked) {
+      setPlacementTarget({ col, half });
+      toast(blocked === '越界' ? '剩余孔位不足，元件会超出本排边界。' : '这个位置与已放置的元件重叠。', 'err');
       return;
     }
     const part = {
@@ -1042,7 +1127,7 @@
     state.selectedPartId = part.id;
     state.oledText = null;
     state.pendingComponent = null;
-    $$('.tray-btn').forEach((b) => b.classList.remove('active'));
+    state.placementTarget = null;
     const rowStart = half === 'lower' ? col + 30 : col;
     const range = `C${rowStart}–C${rowStart + span - 1}`;
     log(`手动放置 ${def.name} @ ${range}`);
@@ -1190,6 +1275,11 @@
 
   function setMode(mode) {
     if (state.busy) return;
+    if (mode !== state.mode) {
+      if (state.pendingComponent) els.manualHint.textContent = MANUAL_HINTS[state.interaction];
+      state.pendingComponent = null;
+      state.placementTarget = null;
+    }
     state.mode = mode;
     state.connectFirstNode = null;
     $$('.tab').forEach((t) => {
@@ -1214,14 +1304,10 @@
   function setManualMode(interaction) {
     state.interaction = interaction;
     state.connectFirstNode = null;
+    if (interaction !== 'place') state.pendingComponent = null;
+    state.placementTarget = null;
     $$('.mode').forEach((b) => b.classList.toggle('active', b.dataset.mode === interaction));
-    const hints = {
-      place: '选一个元件，再点击上排（C1–30）或下排（C31–60）放置。',
-      connect: '依次点两个引脚、孔位或电源轨。连接列表会标明 MOS、Mesh 或跳线。',
-      measure: '点击任意排，探针回读该排所属 CH446Q 芯片、电压与等效内阻。',
-      disconnect: '点击任意排，将其从所属 net 中断开。',
-    };
-    els.manualHint.textContent = hints[interaction] || hints.place;
+    els.manualHint.textContent = MANUAL_HINTS[interaction];
     renderAll();
   }
 
@@ -1258,7 +1344,9 @@
     state.selectedPartId = null;
     state.connectFirstNode = null;
     state.pendingComponent = null;
+    state.placementTarget = null;
     state.oledText = null;
+    els.manualHint.textContent = MANUAL_HINTS[state.interaction];
     els.prompt.value = '';
     els.powerToggle.checked = true;
     setProgress(0);
@@ -1287,8 +1375,32 @@
       chooseEndpoint(button.dataset.rail);
     }));
     // Breadboard holes
+    ['pointermove', 'pointerdown'].forEach((eventName) => {
+      els.board.addEventListener(eventName, (event) => {
+        if (activePlacementPart()) setPlacementTarget(placementAtPointer(event));
+      });
+    });
+    ['pointerleave', 'pointercancel'].forEach((eventName) => {
+      els.board.addEventListener(eventName, () => setPlacementTarget(null));
+    });
+    els.board.addEventListener('focusin', (event) => {
+      const hole = event.target.closest('.hole');
+      if (hole && hole.matches(':focus-visible') && activePlacementPart()) {
+        setPlacementTarget({ col: Number(hole.dataset.col), half: hole.dataset.half });
+      }
+    });
+    els.board.addEventListener('focusout', (event) => {
+      if (!els.board.contains(event.relatedTarget)) setPlacementTarget(null);
+    });
     els.board.addEventListener('click', (e) => {
       const hole = e.target.closest('.hole');
+      if (activePlacementPart()) {
+        const target = e.detail === 0 && hole
+          ? { col: Number(hole.dataset.col), half: hole.dataset.half }
+          : placementAtPointer(e);
+        if (target) placeManualComponent(target.col, target.half);
+        return;
+      }
       if (!hole) return;
       if (!state.busy && state.mode === 'manual' && state.interaction === 'place'
         && !state.pendingComponent && hole.hasAttribute('data-pin-mark')) {
@@ -1381,12 +1493,9 @@
     // Manual tray & modes
     els.componentTray.addEventListener('click', (e) => {
       const btn = e.target.closest('.tray-btn');
-      if (!btn) return;
+      if (!btn || state.busy) return;
       state.pendingComponent = btn.dataset.part;
       setManualMode('place');
-      $$('.tray-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      const def = COMPONENT_DEFS[state.pendingComponent];
-      els.manualHint.textContent = `已选 ${def.name}。点击上排 C1–30 或下排 C31–60 放置。`;
     });
 
     $('#manualModes').addEventListener('click', (e) => {
@@ -1488,6 +1597,10 @@
     // Keyboard shortcuts (ignore when typing in textarea)
     document.addEventListener('keydown', (e) => {
       if (e.target && ['TEXTAREA', 'INPUT'].includes(e.target.tagName)) return;
+      if (e.key === 'Escape' && activePlacementPart()) {
+        state.pendingComponent = null;
+        setManualMode('place');
+      }
       if (e.key === 'ArrowDown') { e.preventDefault(); stepFocus(1); }
       if (e.key === 'ArrowUp') { e.preventDefault(); stepFocus(-1); }
       if (e.key.toLowerCase() === 'm') measureAll();

@@ -325,6 +325,9 @@ button { cursor: pointer; }
 
 /* Breadboard Matrix */
 .board {
+  --hole-column-gap: 3px;
+  --placement-ok: #197369;
+  --placement-error: #b33431;
   position: relative;
   background: var(--board-bg);
   border-radius: 12px;
@@ -338,12 +341,30 @@ button { cursor: pointer; }
 .hole-layer { position: relative; z-index: 2; }
 
 .half {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(30, 1fr);
+  grid-template-columns: repeat(30, minmax(0, 1fr));
   grid-template-rows: repeat(5, 1fr);
-  gap: 6px 3px;
+  gap: 6px var(--hole-column-gap);
   justify-items: center;
   align-items: center;
+}
+
+.half[data-placement]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: -3px;
+  left: calc((100% + var(--hole-column-gap)) * var(--placement-start) / 30);
+  width: calc((100% + var(--hole-column-gap)) * var(--placement-span) / 30 - var(--hole-column-gap));
+  border: 1px dashed var(--placement-ok);
+  border-radius: 5px;
+  background: rgb(31 169 154 / 20%);
+  pointer-events: none;
+}
+.half[data-placement="blocked"]::before {
+  border-color: var(--placement-error);
+  background: rgb(217 79 75 / 21%);
 }
 
 .board-trench {
@@ -375,7 +396,7 @@ button { cursor: pointer; }
   transition: transform 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
 }
 .hole.chip-break { position: relative; }
-.hole:hover {
+.board:not(.is-placing) .hole:hover {
   transform: scale(1.45);
   background: var(--orange);
   border-color: #b84a1b;
@@ -437,32 +458,62 @@ button { cursor: pointer; }
 }
 
 .component {
+  --component-width: min(116px, calc((100% + var(--hole-column-gap)) * var(--component-span) / 30 - var(--hole-column-gap)));
   position: absolute;
+  left: clamp(
+    calc(var(--component-width) / 2),
+    calc((100% + var(--hole-column-gap)) * var(--component-center) - var(--hole-column-gap) / 2),
+    calc(100% - var(--component-width) / 2)
+  );
+  transform: translateX(-50%);
+  container-type: inline-size;
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 4px 8px;
-  width: max-content;
-  min-width: 68px;
-  max-width: 148px;
+  padding: 4px 3px;
+  width: var(--component-width);
   border-radius: 7px;
   background: rgba(255, 254, 250, 0.96);
   border: 1px solid #c7beae;
-  border-left: 3px solid var(--comp-color, var(--orange));
-  box-shadow: 0 3px 8px rgba(30, 26, 20, 0.14);
+  box-shadow: 0 2px 5px rgba(30, 26, 20, 0.12);
   cursor: pointer;
   transition: transform 0.14s ease, border-color 0.14s ease;
 }
-.component:hover { transform: translateY(-1px); border-color: var(--orange); }
-.component.is-selected { box-shadow: 0 0 0 2px rgba(232, 106, 51, 0.28), 0 4px 10px rgba(30, 26, 20, 0.18); }
+.component:hover { transform: translate(-50%, -1px); border-color: var(--orange); }
+.component.is-selected { border-color: var(--orange); box-shadow: 0 0 0 2px rgba(232, 106, 51, 0.23); }
 .component.half-upper { top: 4px; }
 .component.half-lower { bottom: 4px; }
 
+.board.is-placing .component { pointer-events: none; }
+.board.is-placing .hole { cursor: inherit; }
+.board.is-placement-blocked { cursor: not-allowed; }
+.placement-layer { z-index: 4; }
+.component.is-preview {
+  --component-width: clamp(100px, 18%, 128px);
+  --placement-color: var(--placement-ok);
+  border-color: var(--placement-color);
+  border-style: dashed;
+  padding-inline: 6px;
+  background: rgb(236 252 246 / 87%);
+  box-shadow: none;
+  transition: none;
+}
+.component.is-preview.is-blocked {
+  --placement-color: var(--placement-error);
+  background: rgb(255 237 233 / 90%);
+}
+.c-placement-status {
+  flex: none;
+  color: var(--placement-color);
+  font-size: 8.5px;
+  font-weight: 750;
+}
+
 .c-main { display: flex; flex-direction: column; min-width: 0; }
 .c-label { font-size: 9.5px; font-weight: 750; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.c-sub { font-family: var(--mono); font-size: 7.5px; color: var(--muted); white-space: nowrap; }
+.c-sub { font-family: var(--mono); font-size: 7.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .c-ma {
   font-family: var(--mono);
   font-size: 7.5px;
@@ -474,6 +525,9 @@ button { cursor: pointer; }
   flex: 0 0 auto;
 }
 .c-ma.is-high { background: var(--orange-soft); color: #a84218; }
+@container (width < 64px) {
+  .c-ma { display: none; }
+}
 
 /* Right Hardware Side Panel */
 .device-side {
@@ -1133,5 +1187,6 @@ textarea:focus {
   .device-side { flex-direction: row; align-items: center; flex-wrap: wrap; }
   .oled { flex: 1 1 180px; }
   .hole { width: 6px; height: 6px; }
-  .half { gap: 5px 2px; }
+  .board { --hole-column-gap: 2px; }
+  .half { row-gap: 5px; }
 }
